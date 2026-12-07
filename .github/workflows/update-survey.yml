@@ -1,0 +1,58 @@
+# Nightly refresh of the live survey numbers (docs/data/survey/live.json).
+#
+# Repo settings needed (Settings > Secrets and variables > Actions):
+#   secrets   AGOL_API_KEY           ArcGIS Online API key whose only item access is the site's view layer
+#                                    (expires: renew before it does). AGOL_USER/AGOL_PASS work instead.
+#             ASSIGNMENT_OVERRIDES   boundary-pin overrides, "objectid:geoid,..." (see pipeline/derive_overrides.py)
+#   variables SURVEY_LAYER_URL       the survey's feature layer, ending in /FeatureServer/0
+#             COLLECTION_CLOSES      last collection day, YYYY-MM-DD (nightly updates stop after it)
+#
+# This repo is public, so its Actions logs are public: run.py prints totals only.
+name: Update survey data
+
+on:
+  schedule:
+    - cron: "17 7 * * *"   # 2:17 am New York time (standard time)
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Final refresh after collection closes (skips the differencing guard)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-survey
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+      - run: pip install -r pipeline/requirements.txt
+      - name: Build live.json
+        env:
+          AGOL_API_KEY: ${{ secrets.AGOL_API_KEY }}
+          AGOL_USER: ${{ secrets.AGOL_USER }}
+          AGOL_PASS: ${{ secrets.AGOL_PASS }}
+          SURVEY_LAYER_URL: ${{ vars.SURVEY_LAYER_URL }}
+          COLLECTION_CLOSES: ${{ vars.COLLECTION_CLOSES }}
+          ASSIGNMENT_OVERRIDES: ${{ secrets.ASSIGNMENT_OVERRIDES }}
+        run: python pipeline/run.py --source arcgis ${{ inputs.force && '--force' || '' }}
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- docs/data/survey; then echo "No change."; exit 0; fi
+          git config user.name "si-ches-bot"
+          git config user.email "si-ches-bot@users.noreply.github.com"
+          git add docs/data/survey
+          git commit -m "Survey data refresh $(date -u +%Y-%m-%d)"
+          git push
