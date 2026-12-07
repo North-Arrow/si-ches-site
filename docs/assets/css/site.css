@@ -37,7 +37,7 @@ a { color: var(--accent); }
 .site-header { background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--rule); }
 .header-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding-top: 14px; }
 .brand { display: flex; align-items: center; gap: 16px; padding-bottom: 14px; }
-.brand img { height: 64px; width: auto; display: block; }
+.brand img { height: 56px; width: auto; max-width: 96px; display: block; }
 .eyebrow { margin: 0; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
 .brand h1 { margin: 2px 0 0; font-family: var(--font-head); font-size: clamp(20px, 2.4vw, 28px); line-height: 1.15; font-weight: 700; color: var(--ink); }
 .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
