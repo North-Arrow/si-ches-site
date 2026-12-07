@@ -160,7 +160,7 @@ window.Dashboard = (() => {
       map.addLayer({ id: "tract-fill", type: "fill", source: "tracts", paint: { "fill-color": ["get", "_c"], "fill-opacity": ["case", ["get", "_dim"], 0.15, 0.85] } });
       map.addLayer({ id: "tract-line", type: "line", source: "tracts", paint: { "line-color": "#ffffff", "line-width": 0.7 } });
       map.addLayer({ id: "nta-line", type: "line", source: "ntas", paint: {
-        "line-color": ["case", ["get", "focus"], "#12304f", "#8f8f8f"], "line-width": ["case", ["get", "focus"], 2.2, 0.6] } });
+        "line-color": ["case", ["get", "focus"], "#011c50", "#8f8f8f"], "line-width": ["case", ["get", "focus"], 2.2, 0.6] } });
       map.addLayer({ id: "dist-line", type: "line", source: "dists", filter: ["==", ["get", "id"], ""],
         paint: { "line-color": "#191919", "line-width": 2.2, "line-dasharray": [2, 1.5] } });
       map.addLayer({ id: "tract-sel", type: "line", source: "tracts", filter: ["==", ["get", "geoid"], ""], paint: { "line-color": "#191919", "line-width": 3 } });
