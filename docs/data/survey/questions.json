@@ -1,0 +1,1105 @@
+{
+ "source": "xlsform.xlsx",
+ "questions": [
+  {
+   "id": "l1_neighborhood",
+   "code": "L1",
+   "section": "Location and context",
+   "label": "Which neighborhood do you live in?",
+   "multi": false,
+   "form": "all",
+   "asked_of": "Everyone",
+   "options": [
+    {
+     "id": "arlington",
+     "label": "Arlington"
+    },
+    {
+     "id": "mariners_harbor",
+     "label": "Mariners Harbor"
+    },
+    {
+     "id": "south_beach",
+     "label": "South Beach"
+    },
+    {
+     "id": "dongan_hills",
+     "label": "Dongan Hills"
+    },
+    {
+     "id": "midland_beach",
+     "label": "Midland Beach"
+    },
+    {
+     "id": "other_not_listed",
+     "label": "Other / I don't live in these neighborhoods"
+    }
+   ]
+  },
+  {
+   "id": "l2_years_lived",
+   "code": "L2",
+   "section": "Location and context",
+   "label": "How many years have you lived at your current address?",
+   "multi": false,
+   "form": "all",
+   "asked_of": "Everyone",
+   "options": [
+    {
+     "id": "lt_1yr",
+     "label": "Less than 1 year"
+    },
+    {
+     "id": "yr_1_5",
+     "label": "1–5 years"
+    },
+    {
+     "id": "yr_6_10",
+     "label": "6–10 years"
+    },
+    {
+     "id": "yr_11_20",
+     "label": "11–20 years"
+    },
+    {
+     "id": "gt_20yr",
+     "label": "More than 20 years"
+    }
+   ]
+  },
+  {
+   "id": "f1_flood_exposure",
+   "code": "F1",
+   "section": "Flooding",
+   "label": "In the past 3 years, has your street, home, or yard experienced flooding?",
+   "multi": false,
+   "form": "all",
+   "asked_of": "Everyone",
+   "options": [
+    {
+     "id": "yes",
+     "label": "Yes"
+    },
+    {
+     "id": "no",
+     "label": "No"
+    },
+    {
+     "id": "not_sure",
+     "label": "Not sure"
+    }
+   ]
+  },
+  {
+   "id": "f2_flood_frequency",
+   "code": "F2",
+   "section": "Flooding",
+   "label": "How often does flooding happen near your home?",
+   "multi": false,
+   "form": "all",
+   "asked_of": "Everyone whose street, home or yard flooded in the past 3 years",
+   "options": [
+    {
+     "id": "multiple_per_year",
+     "label": "Multiple times per year (3 or more times)"
+    },
+    {
+     "id": "once_twice_year",
+     "label": "About once or twice a year"
+    },
+    {
+     "id": "every_few_years",
+     "label": "Every few years"
+    },
+    {
+     "id": "major_storms_only",
+     "label": "Only during major storms"
+    }
+   ]
+  },
+  {
+   "id": "f3_flood_type",
+   "code": "F3",
+   "section": "Flooding",
+   "label": "What type of flooding have you experienced? (Select all that apply)",
+   "multi": true,
+   "form": "all",
+   "asked_of": "Everyone whose street, home or yard flooded in the past 3 years",
+   "options": [
+    {
+     "id": "street_sidewalk",
+     "label": "Street or sidewalk flooding (water on roads, cannot pass)"
+    },
+    {
+     "id": "basement_ground",
+     "label": "Basement or ground-floor flooding inside my home"
+    },
+    {
+     "id": "backyard_alley",
+     "label": "Backyard, alley, or parking area flooding"
+    },
+    {
+     "id": "coastal_tidal",
+     "label": "Coastal or tidal flooding (water coming from the bay or ocean)"
+    },
+    {
+     "id": "standing_water",
+     "label": "Standing water that remains for hours after rain ends"
+    },
+    {
+     "id": "other",
+     "label": "Other"
+    }
+   ]
+  },
+  {
+   "id": "f4_flood_damage",
+   "code": "F4",
+   "section": "Flooding",
+   "label": "Has flooding caused damage to your home, belongings, or made it temporarily uninhabitable?",
+   "multi": false,
+   "form": "long",
+   "asked_of": "Long interview, if flooded in the past 3 years",
+   "options": [
+    {
+     "id": "damage_significant",
+     "label": "Yes — significant damage (structural, appliances, belongings)"
+    },
+    {
+     "id": "damage_minor",
+     "label": "Yes — minor damage or disruption"
+    },
+    {
+     "id": "no_damage_disruptive",
+     "label": "No direct damage, but flooding is disruptive"
+    },
+    {
+     "id": "no",
+     "label": "No"
+    }
+   ]
+  },
+  {
+   "id": "f5_flood_trend",
+   "code": "F5",
+   "section": "Flooding",
+   "label": "Over the past 5 years, do you think flooding near your home has gotten better, worse, or stayed about the same?",
+   "multi": false,
+   "form": "long",
+   "asked_of": "Long interview",
+   "options": [
+    {
+     "id": "better",
+     "label": "Better — flooding is less frequent or severe than before"
+    },
+    {
+     "id": "same",
+     "label": "About the same"
+    },
+    {
+     "id": "worse",
+     "label": "Worse — flooding is more frequent or severe than before"
+    },
+    {
+     "id": "not_long_enough",
+     "label": "I haven't lived here long enough to know"
+    }
+   ]
+  },
+  {
+   "id": "h1_indoor_heat",
+   "code": "H1",
+   "section": "Heat",
+   "label": "During summer heat waves, how often does the inside of your home feel dangerously or uncomfortably hot?",
+   "multi": false,
+   "form": "all",
+   "asked_of": "Everyone",
+   "options": [
+    {
+     "id": "often",
+     "label": "Often — multiple times each summer"
+    },
+    {
+     "id": "sometimes",
+     "label": "Sometimes — once or twice a summer"
+    },
+    {
+     "id": "rarely",
+     "label": "Rarely"
+    },
+    {
+     "id": "never",
+     "label": "Never"
+    }
+   ]
+  },
+  {
+   "id": "h2_heat_days",
+   "code": "H2",
+   "section": "Heat",
+   "label": "Last summer, about how many days did extreme heat make you feel unsafe, ill, or unable to function normally?",
+   "multi": false,
+   "form": "all",
+   "asked_of": "Everyone",
+   "options": [
+    {
+     "id": "days_0",
+     "label": "0 days"
+    },
+    {
+     "id": "days_1_3",
+     "label": "1–3 days"
+    },
+    {
+     "id": "days_4_7",
+     "label": "4–7 days"
+    },
+    {
+     "id": "days_8_14",
+     "label": "8–14 days"
+    },
+    {
+     "id": "days_15_plus",
+     "label": "15 or more days"
+    }
+   ]
+  },
+  {
+   "id": "h2a_heat_illness",
+   "code": "H2a",
+   "section": "Heat",
+   "label": "In the past 3 years, has anyone in your household sought medical attention due to heat — for example, for heat exhaustion or other heat-related illness?",
+   "multi": false,
+   "form": "long",
+   "asked_of": "Long interview",
+   "options": [
+    {
+     "id": "yes",
+     "label": "Yes"
+    },
+    {
+     "id": "no",
+     "label": "No"
+    },
+    {
+     "id": "prefer_not_say",
+     "label": "Prefer not to say"
+    }
+   ]
+  },
+  {
+   "id": "h3_ac_access",
+   "code": "H3",
+   "section": "Heat",
+   "label": "Does your home have air conditioning?",
+   "multi": false,
+   "form": "all",
+   "asked_of": "Everyone",
+   "options": [
+    {
+     "id": "central_ac",
+     "label": "Yes — central air conditioning"
+    },
+    {
+     "id": "window_whole",
+     "label": "Yes — window or portable unit(s) that cool the whole home"
+    },
+    {
+     "id": "some_rooms",
+     "label": "Yes — but only in some rooms"
+    },
+    {
+     "id": "no_ac",
+     "label": "No air conditioning"
+    }
+   ]
+  },
+  {
+   "id": "h4_ac_barriers",
+   "code": "H4",
+   "section": "Heat",
+   "label": "Why don't you have air conditioning, or why does it not cool your full home? (Select all that apply)",
+   "multi": true,
+   "form": "long",
+   "asked_of": "Long interview, if AC in some rooms or none",
+   "options": [
+    {
+     "id": "cant_afford_unit",
+     "label": "Can't afford to buy an AC unit"
+    },
+    {
+     "id": "cant_afford_electricity",
+     "label": "Can't afford the monthly electricity costs to run it"
+    },
+    {
+     "id": "landlord_rules",
+     "label": "Building rules or landlord restrictions"
+    },
+    {
+     "id": "electrical_limits",
+     "label": "Electrical system can't support it"
+    },
+    {
+     "id": "unit_insufficient",
+     "label": "The unit I have doesn't cool enough for my home"
+    },
+    {
+     "id": "other",
+     "label": "Other"
+    }
+   ]
+  },
+  {
+   "id": "h5_energy_bill",
+   "code": "H5",
+   "section": "Heat",
+   "label": "In a typical summer month, about how much is your household’s total energy bill (electricity, plus gas if you pay it)?",
+   "multi": false,
+   "form": "long",
+   "asked_of": "Long interview",
+   "options": [
+    {
+     "id": "under_50",
+     "label": "Under $50"
+    },
+    {
+     "id": "50_100",
+     "label": "$50–$100"
+    },
+    {
+     "id": "100_200",
+     "label": "$100–$200"
+    },
+    {
+     "id": "200_300",
+     "label": "$200–$300"
+    },
+    {
+     "id": "over_300",
+     "label": "More than $300"
+    },
+    {
+     "id": "dont_know",
+     "label": "I don't know / I'm not the bill payer"
+    }
+   ]
+  },
+  {
+   "id": "c1_cooling_location",
+   "code": "C1",
+   "section": "Cooling resources and green space",
+   "label": "During extreme heat, where do you go to cool down? (Select all that apply)",
+   "multi": true,
+   "form": "all",
+   "asked_of": "Everyone",
+   "options": [
+    {
+     "id": "stay_home",
+     "label": "I stay home"
+    },
+    {
+     "id": "cooling_center_combined",
+     "label": "A cooling center, public shelter, library, community center or older adult center"
+    },
+    {
+     "id": "mall_store",
+     "label": "A mall, store, or other air-conditioned business"
+    },
+    {
+     "id": "park_shade",
+     "label": "A nearby park or shaded outdoor space"
+    },
+    {
+     "id": "friend_family",
+     "label": "A friend's or family member's home"
+    },
+    {
+     "id": "pool_spray",
+     "label": "A public pool or spray shower"
+    },
+    {
+     "id": "other",
+     "label": "Other"
+    }
+   ]
+  },
+  {
+   "id": "c2_cooling_center_aware",
+   "code": "C2",
+   "section": "Cooling resources and green space",
+   "label": "Are you aware of any cooling centers near your home that are open during heat emergencies?",
+   "multi": false,
+   "form": "long",
+   "asked_of": "Long interview",
+   "options": [
+    {
+     "id": "yes_know_location",
+     "label": "Yes — I know where at least one is located"
+    },
+    {
+     "id": "heard_not_where",
+     "label": "I've heard of them but don't know where they are"
+    },
+    {
+     "id": "no",
+     "label": "No, I was not aware of cooling centers"
+    },
+    {
+     "id": "not_sure",
+     "label": "Not sure"
+    }
+   ]
+  },
+  {
+   "id": "c3_cooling_center_use",
+   "code": "C3",
+   "section": "Cooling resources and green space",
+   "label": "Have you ever used a cooling center during a heat emergency?",
+   "multi": false,
+   "form": "long",
+   "asked_of": "Long interview, if aware of a cooling center",
+   "options": [
+    {
+     "id": "yes_used",
+     "label": "Yes — I have used one"
+    },
+    {
+     "id": "no_too_far",
+     "label": "No — it's too far from my home"
+    },
+    {
+     "id": "no_hours",
+     "label": "No — the hours don't work for me"
+    },
+    {
+     "id": "no_uncomfortable",
+     "label": "No — I didn't feel comfortable going"
+    },
+    {
+     "id": "no_other",
+     "label": "No — other reason"
+    },
+    {
+     "id": "no_didnt_need",
+     "label": "No — I didn't need to"
+    }
+   ]
+  },
+  {
+   "id": "c4_assistance_aware",
+   "code": "C4",
+   "section": "Cooling resources and green space",
+   "label": "Are you aware of any financial assistance programs to help with cooling costs — for example, programs that help pay for air conditioners or electricity bills in summer?",
+   "multi": false,
+   "form": "long",
+   "asked_of": "Long interview",
+   "options": [
+    {
+     "id": "yes_applied",
+     "label": "Yes — and I have applied or enrolled"
+    },
+    {
+     "id": "yes_not_applied",
+     "label": "Yes — but I have not applied"
+    },
+    {
+     "id": "heard_no_details",
+     "label": "I've heard of something like this but don't know the details"
+    },
+    {
+     "id": "no",
+     "label": "No, I was not aware of these programs"
+    }
+   ]
+  },
+  {
+   "id": "c5_tree_shade",
+   "code": "C5",
+   "section": "Cooling resources and green space",
+   "label": "How would you describe the amount of shade and trees on your block and immediate neighborhood?",
+   "multi": false,
+   "form": "all",
+   "asked_of": "Everyone",
+   "options": [
+    {
+     "id": "a_lot",
+     "label": "A lot of shade — good tree cover"
+    },
+    {
+     "id": "some",
+     "label": "Some shade — a few trees"
+    },
+    {
+     "id": "very_little",
+     "label": "Very little shade — few or no trees"
+    },
+    {
+     "id": "none",
+     "label": "No shade"
+    }
+   ]
+  },
+  {
+   "id": "c6_park_access",
+   "code": "C6",
+   "section": "Cooling resources and green space",
+   "label": "Is there a park, open space, or green area within a short walk from your home that you actually use in summer to cool down or spend time outdoors?",
+   "multi": false,
+   "form": "long",
+   "asked_of": "Long interview",
+   "options": [
+    {
+     "id": "yes_regular",
+     "label": "Yes — I use it regularly in summer"
+    },
+    {
+     "id": "yes_occasional",
+     "label": "Yes — I go occasionally"
+    },
+    {
+     "id": "nearby_not_used",
+     "label": "There is a park nearby but I don't use it"
+    },
+    {
+     "id": "no_park",
+     "label": "No — there is no park within walking distance"
+    }
+   ]
+  },
+  {
+   "id": "c7_park_barriers",
+   "code": "C7",
+   "section": "Cooling resources and green space",
+   "label": "What makes it difficult to use the nearest park or green space? (Select all that apply)",
+   "multi": true,
+   "form": "long",
+   "asked_of": "Long interview, if a park is nearby but not used, or used only occasionally",
+   "options": [
+    {
+     "id": "no_shade",
+     "label": "Not enough shade or trees to be comfortable in heat"
+    },
+    {
+     "id": "no_amenities",
+     "label": "No seating, water fountains, or amenities"
+    },
+    {
+     "id": "unsafe",
+     "label": "Perceived as unsafe"
+    },
+    {
+     "id": "hard_to_reach",
+     "label": "Hard to get there (traffic, distance, mobility)"
+    },
+    {
+     "id": "not_usable_park",
+     "label": "It's not actually a usable park — just a small or unmaintained green strip"
+    },
+    {
+     "id": "restricted_hours",
+     "label": "Hours or access are restricted"
+    },
+    {
+     "id": "other",
+     "label": "Other"
+    }
+   ]
+  },
+  {
+   "id": "c8_greenway_aware",
+   "code": "C8",
+   "section": "Cooling resources and green space",
+   "label": "Are you aware of any new or planned walking or biking paths in your neighborhood? Do you use them as outdoor or green space?",
+   "multi": false,
+   "form": "long",
+   "asked_of": "Long interview",
+   "options": [
+    {
+     "id": "aware_use",
+     "label": "Yes — I'm aware and I use them"
+    },
+    {
+     "id": "aware_not_use",
+     "label": "Yes — I'm aware but I don't use them"
+    },
+    {
+     "id": "heard_none_built",
+     "label": "I've heard of plans but nothing is built near me"
+    },
+    {
+     "id": "not_aware",
+     "label": "No, I'm not aware of any new paths"
+    }
+   ]
+  },
+  {
+   "id": "e1_housing_type",
+   "code": "E1",
+   "section": "Housing and energy",
+   "label": "What type of housing do you live in?",
+   "multi": false,
+   "form": "long",
+   "asked_of": "Long interview",
+   "options": [
+    {
+     "id": "own_house",
+     "label": "Single- or two-family home — I own it"
+    },
+    {
+     "id": "rent_house",
+     "label": "Single- or two-family home — I rent"
+    },
+    {
+     "id": "rent_apartment",
+     "label": "Apartment building — I rent"
+    },
+    {
+     "id": "nycha",
+     "label": "NYCHA or other public housing"
+    },
+    {
+     "id": "other",
+     "label": "Other"
+    },
+    {
+     "id": "prefer_not_say",
+     "label": "Prefer not to say"
+    }
+   ]
+  },
+  {
+   "id": "e2_energy_bill_diff",
+   "code": "E2",
+   "section": "Housing and energy",
+   "label": "In the past year, have you ever had difficulty paying your electricity or gas bill?",
+   "multi": false,
+   "form": "long",
+   "asked_of": "Long interview",
+   "options": [
+    {
+     "id": "yes_regularly",
+     "label": "Yes — regularly"
+    },
+    {
+     "id": "yes_occasionally",
+     "label": "Yes — occasionally"
+    },
+    {
+     "id": "no",
+     "label": "No"
+    },
+    {
+     "id": "not_bill_payer",
+     "label": "I'm not the bill payer in my household"
+    }
+   ]
+  },
+  {
+   "id": "e3_nycha_cooling",
+   "code": "E3",
+   "section": "Housing and energy",
+   "label": "Are you aware of any programs to install window heat pumps or improve cooling in your NYCHA building?",
+   "multi": false,
+   "form": "long",
+   "asked_of": "Long interview, NYCHA residents",
+   "options": [
+    {
+     "id": "installed_scheduled",
+     "label": "Yes — and my unit has received or is scheduled for an installation"
+    },
+    {
+     "id": "heard_not_received",
+     "label": "Yes — I've heard about it but my unit has not received one"
+    },
+    {
+     "id": "no",
+     "label": "No, I was not aware of this program"
+    }
+   ]
+  },
+  {
+   "id": "e4_cool_roof_aware",
+   "code": "E4",
+   "section": "Housing and energy",
+   "label": "Are you aware of any programs to add a cool or reflective roof to your home — to reduce heat indoors?",
+   "multi": false,
+   "form": "long",
+   "asked_of": "Long interview, homeowners",
+   "options": [
+    {
+     "id": "participated",
+     "label": "Yes — and I have participated or am on a list"
+    },
+    {
+     "id": "heard_not_applied",
+     "label": "Yes — I've heard of it but haven't applied"
+    },
+    {
+     "id": "no",
+     "label": "No, I was not aware"
+    }
+   ]
+  },
+  {
+   "id": "e5_solar_aware",
+   "code": "E5",
+   "section": "Housing and energy",
+   "label": "Are you aware of any city or state programs that help homeowners install solar panels or reduce energy costs?",
+   "multi": false,
+   "form": "long",
+   "asked_of": "Long interview, homeowners",
+   "options": [
+    {
+     "id": "participated",
+     "label": "Yes — and I have participated or applied"
+    },
+    {
+     "id": "heard",
+     "label": "Yes — I've heard of something like this"
+    },
+    {
+     "id": "no",
+     "label": "No, I was not aware"
+    }
+   ]
+  },
+  {
+   "id": "b1_buyout_contact",
+   "code": "B1",
+   "section": "Flood risk and housing mobility",
+   "label": "Has anyone from the city or state ever contacted you about a program to help you move away from or buy out your home due to flood risk?",
+   "multi": false,
+   "form": "long",
+   "asked_of": "Long interview",
+   "options": [
+    {
+     "id": "yes_participating",
+     "label": "Yes — and I participated or am in the process"
+    },
+    {
+     "id": "yes_declined",
+     "label": "Yes — but I chose not to participate"
+    },
+    {
+     "id": "no",
+     "label": "No, no one has contacted me about this"
+    },
+    {
+     "id": "not_sure",
+     "label": "Not sure"
+    }
+   ]
+  },
+  {
+   "id": "b2_buyout_interest",
+   "code": "B2",
+   "section": "Flood risk and housing mobility",
+   "label": "Would you want to learn more about programs that could help you relocate away from a flood-prone area?",
+   "multi": false,
+   "form": "long",
+   "asked_of": "Long interview",
+   "options": [
+    {
+     "id": "very_interested",
+     "label": "Yes — I'm very interested"
+    },
+    {
+     "id": "maybe",
+     "label": "Maybe — I'd want to learn more"
+    },
+    {
+     "id": "no",
+     "label": "No"
+    },
+    {
+     "id": "dont_think_prone",
+     "label": "I don't think my home is flood-prone"
+    }
+   ]
+  },
+  {
+   "id": "b3_flood_insurance",
+   "code": "B3",
+   "section": "Flood risk and housing mobility",
+   "label": "Do you currently have flood insurance for your home?",
+   "multi": false,
+   "form": "long",
+   "asked_of": "Long interview, homeowners",
+   "options": [
+    {
+     "id": "yes",
+     "label": "Yes"
+    },
+    {
+     "id": "no",
+     "label": "No"
+    },
+    {
+     "id": "not_sure",
+     "label": "Not sure"
+    },
+    {
+     "id": "rent_na",
+     "label": "I rent — my landlord handles this / not applicable"
+    }
+   ]
+  },
+  {
+   "id": "b4_no_insurance_reasons",
+   "code": "B4",
+   "section": "Flood risk and housing mobility",
+   "label": "If you do not have flood insurance, what are the main reasons? (Select all that apply)",
+   "multi": true,
+   "form": "long",
+   "asked_of": "Long interview, homeowners without flood insurance or not sure",
+   "options": [
+    {
+     "id": "too_expensive",
+     "label": "It is too expensive"
+    },
+    {
+     "id": "didnt_know",
+     "label": "I didn't know I needed it / wasn't aware it existed"
+    },
+    {
+     "id": "told_not_flood_zone",
+     "label": "I was told my home is not in a flood zone"
+    },
+    {
+     "id": "dont_own",
+     "label": "I don't own my home"
+    },
+    {
+     "id": "difficulty_getting_policy",
+     "label": "I tried but had difficulty getting a policy"
+    },
+    {
+     "id": "other",
+     "label": "Other"
+    }
+   ]
+  },
+  {
+   "id": "p1_asthma",
+   "code": "P1",
+   "section": "Health",
+   "label": "Does anyone in your household have asthma or other breathing or respiratory problems?",
+   "multi": false,
+   "form": "long",
+   "asked_of": "Long interview",
+   "options": [
+    {
+     "id": "yes",
+     "label": "Yes"
+    },
+    {
+     "id": "no",
+     "label": "No"
+    },
+    {
+     "id": "prefer_not_say",
+     "label": "Prefer not to say"
+    }
+   ]
+  },
+  {
+   "id": "p2_chronic_conditions",
+   "code": "P2",
+   "section": "Health",
+   "label": "Does anyone in your household have any of the following conditions? (Select all that apply)",
+   "multi": true,
+   "form": "long",
+   "asked_of": "Long interview",
+   "options": [
+    {
+     "id": "diabetes",
+     "label": "Diabetes"
+    },
+    {
+     "id": "heart_disease",
+     "label": "Heart disease"
+    },
+    {
+     "id": "cancer",
+     "label": "Cancer"
+    },
+    {
+     "id": "other_chronic",
+     "label": "Another chronic condition that increases heat risk"
+    },
+    {
+     "id": "none",
+     "label": "No / none of these"
+    },
+    {
+     "id": "prefer_not_say",
+     "label": "Prefer not to say"
+    }
+   ]
+  },
+  {
+   "id": "d1_age",
+   "code": "D1",
+   "section": "About the respondent",
+   "label": "What is your age?",
+   "multi": false,
+   "form": "all",
+   "asked_of": "Everyone",
+   "options": [
+    {
+     "id": "age_18_24",
+     "label": "18–24"
+    },
+    {
+     "id": "age_25_34",
+     "label": "25–34"
+    },
+    {
+     "id": "age_35_44",
+     "label": "35–44"
+    },
+    {
+     "id": "age_45_54",
+     "label": "45–54"
+    },
+    {
+     "id": "age_55_64",
+     "label": "55–64"
+    },
+    {
+     "id": "age_65_74",
+     "label": "65–74"
+    },
+    {
+     "id": "age_75_plus",
+     "label": "75 or older"
+    },
+    {
+     "id": "prefer_not_say",
+     "label": "Prefer not to say"
+    }
+   ]
+  },
+  {
+   "id": "d2_race_ethnicity",
+   "code": "D2",
+   "section": "About the respondent",
+   "label": "How do you identify? (Select all that apply)",
+   "multi": true,
+   "form": "all",
+   "asked_of": "Everyone",
+   "options": [
+    {
+     "id": "black_aa",
+     "label": "Black or African American"
+    },
+    {
+     "id": "hispanic_latino",
+     "label": "Hispanic or Latino/a"
+    },
+    {
+     "id": "white",
+     "label": "White"
+    },
+    {
+     "id": "asian",
+     "label": "Asian or Asian American"
+    },
+    {
+     "id": "native_american",
+     "label": "American Indian or Alaska Native"
+    },
+    {
+     "id": "mena",
+     "label": "Middle Eastern or North African"
+    },
+    {
+     "id": "multiracial",
+     "label": "Multiracial"
+    },
+    {
+     "id": "other",
+     "label": "Other"
+    },
+    {
+     "id": "prefer_not_say",
+     "label": "Prefer not to say"
+    }
+   ]
+  },
+  {
+   "id": "d3_income",
+   "code": "D3",
+   "section": "About the respondent",
+   "label": "What is your approximate annual household income?",
+   "multi": false,
+   "form": "all",
+   "asked_of": "Long interview, and short surveys from October 2 on",
+   "options": [
+    {
+     "id": "lt_30k",
+     "label": "Less than $30,000"
+    },
+    {
+     "id": "30k_59k",
+     "label": "$30,000–$59,999"
+    },
+    {
+     "id": "60k_99k",
+     "label": "$60,000–$99,999"
+    },
+    {
+     "id": "gt_100k",
+     "label": "$100,000 or more"
+    },
+    {
+     "id": "prefer_not_say",
+     "label": "Prefer not to say"
+    }
+   ]
+  },
+  {
+   "id": "d4_language",
+   "code": "D4",
+   "section": "About the respondent",
+   "label": "What is the primary language spoken in your home?",
+   "multi": false,
+   "form": "all",
+   "asked_of": "Long interview, and short surveys from October 2 on",
+   "options": [
+    {
+     "id": "english",
+     "label": "English"
+    },
+    {
+     "id": "spanish",
+     "label": "Spanish"
+    },
+    {
+     "id": "russian",
+     "label": "Russian"
+    },
+    {
+     "id": "chinese",
+     "label": "Chinese"
+    },
+    {
+     "id": "italian",
+     "label": "Italian"
+    },
+    {
+     "id": "arabic",
+     "label": "Arabic"
+    },
+    {
+     "id": "other",
+     "label": "Other"
+    },
+    {
+     "id": "prefer_not_say",
+     "label": "Prefer not to say"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,382 @@
+/* Dashboard tab: tract map with filters, area panel, and comparison charts. */
+window.Dashboard = (() => {
+  const SHORT = { SI0107: "MH–A–G", SI0201: "G–A–SB–DH", SI0202: "ND–MB" };
+  const HOOD_AREA = { si: "Staten Island", focus: "Focus area", "nta-SI0107": "MH–A–G", "nta-SI0201": "G–A–SB–DH", "nta-SI0202": "ND–MB" };
+  const HOOD_LONG = { "MH–A–G": "Mariner's Harbor–Arlington–Graniteville", "G–A–SB–DH": "Grasmere–Arrochar–South Beach–Dongan Hills",
+    "ND–MB": "New Dorp–Midland Beach", "Focus area": "All three study neighborhoods", "Staten Island": "Staten Island (all respondents)" };
+  const DTYPE = { assembly: "State Assembly", senate: "State Senate", council: "City Council", congress: "U.S. Congress" };
+  const S = { layer: "flood_yearly", area: "focus", district: "", min: 0, tract: null, pair: 0 };
+  let D, map, started = false;
+  const $ = (id) => document.getElementById(id);
+  const fmt = App.fmt;
+
+  /* ------------------------------------------------------------ data */
+  async function loadAll() {
+    const f = (p) => App.load(p);
+    const [cfg, live, pub, fin, hoods, tracts, ntas, dists, tdist] = await Promise.all([
+      f("config/layers.json"), f("data/survey/live.json"), f("data/public/tracts.json"), f("data/findings/tracts.json"),
+      f("data/findings/neighborhoods.json"), f("data/geo/tracts.geojson"), f("data/geo/ntas.geojson"),
+      f("data/geo/districts.geojson"), f("data/geo/tract_districts.json")]);
+    const pubField = Object.fromEntries(pub.fields.map((x) => [x.id, x]));
+    const layers = [];
+    cfg.groups.forEach((g) => g.layers.forEach((l) => {
+      const pf = pubField[l.id] || {};
+      layers.push({ ...l, group: g.label, label: l.label || pf.label, unit: l.unit || pf.unit || (l.kind === "survey" ? "pct" : ""), source: pf.source });
+    }));
+    D = { cfg, live, pub, fin, hoods, tracts, ntas, dists, tdist, layers,
+      layer: Object.fromEntries(layers.map((l) => [l.id, l])),
+      tract: Object.fromEntries(tracts.features.map((t) => [t.properties.geoid, t.properties])) };
+  }
+
+  /* ------------------------------------------------------------ values & colors */
+  const L = () => D.layer[S.layer];
+  function cell(layer, g) {
+    if (layer.kind === "survey") { const b = D.live.areas[`tract-${g}`]; return b ? b.m[layer.id] : null; }
+    if (layer.kind === "finding") return D.fin.tracts[g] ? D.fin.tracts[g][layer.id] : null;
+    return D.pub.tracts[g] ? D.pub.tracts[g][layer.id] : null;
+  }
+  function numeric(layer, g) {
+    const c = cell(layer, g);
+    if (layer.kind === "survey") return c && c.pct ? c.pct[0] : null;
+    if (layer.kind === "finding") return null;
+    if (layer.classes === "yesno") return c == null ? null : (c ? 1 : 0);
+    return c;
+  }
+  let breaks = [];
+  function computeBreaks(layer) {
+    if (layer.kind !== "public" || layer.classes) { breaks = []; return; }
+    const v = Object.keys(D.tract).map((g) => numeric(layer, g)).filter((x) => x != null).sort((a, b) => a - b);
+    const zeros = v.filter((x) => x === 0).length / v.length > 0.2;
+    const src = zeros ? v.filter((x) => x > 0) : v, n = zeros ? 4 : 5;
+    const q = (p) => src[Math.min(src.length - 1, Math.floor(p * src.length))];
+    breaks = [...new Set(Array.from({ length: n - 1 }, (_, i) => q((i + 1) / n)))];
+    if (zeros) breaks = [1e-9, ...breaks];
+  }
+  function color(layer, g) {
+    const p = D.tract[g], cfg = D.cfg;
+    if (layer.kind === "survey") {
+      if (!p.focus) return "#f1f1f1";
+      const c = cell(layer, g);
+      if (!c || !c.pct) return cfg.noData;
+      const v = c.pct[0], r = cfg.ramps[layer.ramp];
+      return v >= cfg.tiers.cuts[1] ? r[2] : v >= cfg.tiers.cuts[0] ? r[1] : r[0];
+    }
+    if (layer.kind === "finding") {
+      if (!p.focus) return "#f1f1f1";
+      const k = cell(layer, g), c = cfg.gapClasses.find((x) => x.id === k);
+      return c ? c.color : cfg.noData;
+    }
+    const v = numeric(layer, g);
+    if (v == null) return cfg.noData;
+    if (layer.classes === "yesno") return v ? cfg.ramps.seq[3] : "#e4e4e4";
+    if (layer.classes === "score") return cfg.ramps.seq[Math.max(0, Math.min(4, Math.round(v) - 1))];
+    let i = 0; while (i < breaks.length && v >= breaks[i]) i++;
+    return cfg.ramps.seq[i + (5 - breaks.length - 1)];
+  }
+
+  /* ------------------------------------------------------------ filters */
+  function inScope(g, withValue = true) {
+    const p = D.tract[g];
+    if (S.area === "focus" && !p.focus) return false;
+    if (S.area.startsWith("nta-") && p.nta2020 !== S.area.slice(4)) return false;
+    if (S.district) {
+      const [t, d] = S.district.split("-");
+      if (((D.tdist[g] || {})[t] || {})[d] == null || D.tdist[g][t][d] < 0.05) return false;
+    }
+    if (withValue && S.min > 0) { const v = numeric(L(), g); if (v == null || v < S.min) return false; }
+    return true;
+  }
+
+  function buildControls() {
+    const sel = $("f-layer");
+    D.cfg.groups.forEach((g) => {
+      const og = document.createElement("optgroup"); og.label = g.label;
+      g.layers.forEach((l) => { const o = new Option(D.layer[l.id].label, l.id); og.appendChild(o); });
+      sel.appendChild(og);
+    });
+    const ds = $("f-district"), byType = {};
+    D.dists.features.forEach((f) => (byType[f.properties.type] = byType[f.properties.type] || []).push(f.properties));
+    Object.keys(DTYPE).forEach((t) => {
+      if (!byType[t]) return;
+      const og = document.createElement("optgroup"); og.label = DTYPE[t];
+      byType[t].sort((a, b) => a.district - b.district).forEach((p) => og.appendChild(new Option(p.label, p.id)));
+      ds.appendChild(og);
+    });
+    const ps = $("f-pair");
+    D.cfg.pairs.forEach((p, i) => ps.appendChild(new Option(p.label, i)));
+
+    sel.onchange = () => { S.layer = sel.value; S.min = 0; render(); };
+    $("f-area").onchange = (e) => { S.area = e.target.value; S.tract = null; render(true); };
+    ds.onchange = () => { S.district = ds.value; S.tract = null; render(true); };
+    $("f-value").oninput = (e) => { S.min = +e.target.value; render(); };
+    ps.onchange = () => { S.pair = +ps.value; renderPairs(); writeParams(); };
+    document.querySelectorAll("[data-table-for]").forEach((b) => b.addEventListener("click", () => {
+      const tv = $(b.dataset.tableFor).querySelector(".table-view");
+      tv.hidden = !tv.hidden; b.textContent = tv.hidden ? "Show as a table" : "Hide the table";
+    }));
+  }
+
+  function readParams() {
+    const p = App.parseHash().params;
+    if (p.get("layer") && D.layer[p.get("layer")]) S.layer = p.get("layer");
+    if (p.get("area") && (p.get("area") in HOOD_AREA)) S.area = p.get("area");
+    if (p.get("district")) S.district = p.get("district");
+    if (p.get("min")) S.min = +p.get("min");
+    if (p.get("tract") && D.tract[p.get("tract")]) S.tract = p.get("tract");
+    if (p.get("pair")) S.pair = +p.get("pair");
+    $("f-layer").value = S.layer; $("f-area").value = S.area; $("f-district").value = S.district; $("f-pair").value = S.pair;
+  }
+  function writeParams() {
+    const p = new URLSearchParams({ layer: S.layer, area: S.area });
+    if (S.district) p.set("district", S.district);
+    if (S.min) p.set("min", S.min);
+    if (S.tract) p.set("tract", S.tract);
+    if (S.pair) p.set("pair", S.pair);
+    try { history.replaceState(null, "", `#dashboard?${p}`); } catch (e) { /* some embeds block this */ }
+  }
+
+  /* ------------------------------------------------------------ map */
+  function bbox(features) {
+    let b = [180, 90, -180, -90];
+    const walk = (c) => (typeof c[0] === "number" ? (b = [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[0]), Math.max(b[3], c[1])]) : c.forEach(walk));
+    features.forEach((f) => walk(f.geometry.coordinates));
+    return [[b[0], b[1]], [b[2], b[3]]];
+  }
+  function buildMap() {
+    const bm = D.cfg.basemap;
+    map = new maplibregl.Map({
+      container: "map", center: D.cfg.map.center, zoom: D.cfg.map.zoom, minZoom: 9.5, maxZoom: 16, attributionControl: false,
+      style: { version: 8, sources: {
+        base: { type: "raster", tiles: bm.tiles, tileSize: 256, attribution: bm.attribution },
+        labels: { type: "raster", tiles: bm.labels, tileSize: 256 } },
+      layers: [{ id: "bg", type: "background", paint: { "background-color": "#e9eef2" } }, { id: "base", type: "raster", source: "base" }] },
+    });
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: "Boundaries: NYC Dept. of City Planning" }));
+    map.on("load", () => {
+      map.addSource("tracts", { type: "geojson", data: D.tracts, promoteId: "geoid" });
+      map.addSource("ntas", { type: "geojson", data: D.ntas });
+      map.addSource("dists", { type: "geojson", data: D.dists });
+      map.addLayer({ id: "tract-fill", type: "fill", source: "tracts", paint: { "fill-color": ["get", "_c"], "fill-opacity": ["case", ["get", "_dim"], 0.15, 0.85] } });
+      map.addLayer({ id: "tract-line", type: "line", source: "tracts", paint: { "line-color": "#ffffff", "line-width": 0.7 } });
+      map.addLayer({ id: "nta-line", type: "line", source: "ntas", paint: {
+        "line-color": ["case", ["get", "focus"], "#12304f", "#8f8f8f"], "line-width": ["case", ["get", "focus"], 2.2, 0.6] } });
+      map.addLayer({ id: "dist-line", type: "line", source: "dists", filter: ["==", ["get", "id"], ""],
+        paint: { "line-color": "#191919", "line-width": 2.2, "line-dasharray": [2, 1.5] } });
+      map.addLayer({ id: "tract-sel", type: "line", source: "tracts", filter: ["==", ["get", "geoid"], ""], paint: { "line-color": "#191919", "line-width": 3 } });
+      map.addLayer({ id: "labels", type: "raster", source: "labels", paint: { "raster-opacity": 0.85 } });
+      map.on("mousemove", "tract-fill", (e) => { map.getCanvas().style.cursor = "pointer"; App.showTip(tractTip(e.features[0].properties.geoid), e.originalEvent); });
+      map.on("mouseleave", "tract-fill", () => { map.getCanvas().style.cursor = ""; App.hideTip(); });
+      map.on("click", "tract-fill", (e) => { const g = e.features[0].properties.geoid; S.tract = S.tract === g ? null : g; render(); });
+      render(true);
+    });
+  }
+  function paintMap(zoom) {
+    if (!map || !map.getSource("tracts")) return;
+    const layer = L();
+    D.tracts.features.forEach((f) => { const g = f.properties.geoid; f.properties._c = color(layer, g); f.properties._dim = !inScope(g); });
+    map.getSource("tracts").setData(D.tracts);
+    map.setFilter("dist-line", ["==", ["get", "id"], S.district || ""]);
+    map.setFilter("tract-sel", ["==", ["get", "geoid"], S.tract || ""]);
+    if (zoom) {
+      const feats = D.tracts.features.filter((f) => inScope(f.properties.geoid, false));
+      if (feats.length) map.fitBounds(bbox(feats), { padding: 30, duration: 600, maxZoom: 13.5 });
+    }
+  }
+  function tractTip(g) {
+    const p = D.tract[g], layer = L();
+    let body;
+    if ((layer.kind === "survey" || layer.kind === "finding") && !p.focus) body = "Outside the three study neighborhoods";
+    else if (layer.kind === "survey") { const t = App.cellText(cell(layer, g)); body = `${t.main}<br><span class="note">${t.sub}</span>`; }
+    else if (layer.kind === "finding") body = cell(layer, g) || "–";
+    else body = fmt.value(cell(layer, g), layer.unit);
+    return `<b>Tract ${p.tract}${p.nta_short ? ` · ${p.nta_short}` : ""}</b>${layer.label}: ${body}`;
+  }
+
+  /* ------------------------------------------------------------ legend & notes */
+  function renderLegend() {
+    const layer = L(), cfg = D.cfg, el = $("legend");
+    let items = [];
+    if (layer.kind === "survey") items = cfg.ramps[layer.ramp].map((c, i) => [c, cfg.tiers.labels[i]]).concat([[cfg.noData, "Fewer than 10 answers"]]);
+    else if (layer.kind === "finding") items = cfg.gapClasses.map((c) => [c.color, c.label]);
+    else if (layer.classes === "yesno") items = [[cfg.ramps.seq[3], "Yes"], ["#e4e4e4", "No"]];
+    else if (layer.classes === "score") items = cfg.ramps.seq.map((c, i) => [c, String(i + 1)]).concat([[cfg.noData, "No score"]]);
+    else {
+      const b = breaks, f = (v) => fmt.value(v, layer.unit), off = 5 - b.length - 1;
+      items = cfg.ramps.seq.slice(off).map((c, i) => {
+        const lo = i === 0 ? null : b[i - 1], hi = b[i];
+        const txt = lo === 1e-9 || (lo == null && hi === 1e-9) ? (hi === 1e-9 ? "0" : `up to ${f(hi)}`) : lo == null ? `under ${f(hi)}` : hi == null ? `${f(lo)} or more` : `${f(lo)} to ${f(hi)}`;
+        return [c, txt];
+      });
+    }
+    el.innerHTML = `<span class="ttl">${layer.label}</span>` + items.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join("");
+    let note = "";
+    if (layer.kind === "survey") note = `Share of surveyed residents in each study tract, as of ${fmt.date(D.live.areas.si.as_of)}. Not weighted to the population; tract results are indicative and neighborhood results are primary. † marks fewer than 30 answers.`;
+    else if (layer.kind === "finding") note = `Study classification as of ${fmt.date(D.fin.as_of)}. ${layer.note || ""}`;
+    else note = `Source: ${layer.source}. ${layer.note || ""}`;
+    $("layer-note").textContent = note;
+  }
+
+  function renderValueFilter() {
+    const layer = L(), inp = $("f-value"), out = $("f-value-out");
+    const ok = layer.kind === "survey" || (layer.kind === "public" && layer.classes !== "yesno");
+    inp.disabled = !ok;
+    if (!ok) { S.min = 0; out.textContent = "not available for this layer"; inp.value = 0; return; }
+    const vals = Object.keys(D.tract).map((g) => numeric(layer, g)).filter((v) => v != null);
+    const max = Math.max(...vals), step = max > 1000 ? 1000 : max > 10 ? 1 : max > 2 ? 0.1 : 0.01;
+    inp.min = 0; inp.max = Math.ceil(max / step) * step; inp.step = step; inp.value = S.min;
+    out.textContent = S.min > 0 ? fmt.value(S.min, layer.unit) : "any value";
+  }
+
+  /* ------------------------------------------------------------ panel */
+  function measureRows(blk, si) {
+    return D.layers.filter((l) => l.kind === "survey").map((l) => {
+      const c = blk.m[l.id], t = App.cellText(c), s = si && si.m[l.id];
+      const bar = c && c.pct ? `<div class="bar" aria-hidden="true"><b style="width:${c.pct[0]}%;background:${D.cfg.ramps[l.ramp][1]}"></b>${s && s.pct && blk !== si ? `<s style="left:${s.pct[0]}%" title="Staten Island"></s>` : ""}</div>` : "";
+      return `<div class="mrow"${l.id === S.layer ? ' style="background:#f6f9fd"' : ""}><span>${l.label}</span><span class="v">${t.main}</span><span class="k">${t.sub}</span>${bar}</div>`;
+    }).join("");
+  }
+  const badge = (cls) => `<span class="badge ${/gap/i.test(cls) ? "gap" : /watch/i.test(cls) ? "watch" : /recognized/i.test(cls) ? "rec" : ""}">${cls}</span>`;
+
+  function areaPanel(aid, isDistrict) {
+    const blk = D.live.areas[aid], si = D.live.areas.si;
+    const title = isDistrict ? D.dists.features.find((f) => f.properties.id === aid).properties.label : (blk ? blk.label : aid);
+    let h = `<h2>${title}</h2>`;
+    if (!blk) return `${h}<p>No surveys yet from residents whose map pins fall here.</p>`;
+    h += `<p class="meta">${fmt.num(blk.n_resp)} surveys (${fmt.num(blk.n_long)} long interviews) · as of ${fmt.date(blk.as_of)}</p>`;
+    if (isDistrict) h += `<p class="note">Counts every surveyed resident whose map pin is in this district, including those outside the three study neighborhoods. The map shows tracts with at least 5% of their land in the district.</p>`;
+    h += `<h3>What surveyed residents report</h3>${measureRows(blk, si)}`;
+    if (blk !== si) h += `<p class="note">Black tick: Staten Island, all respondents.</p>`;
+    const nta = aid.startsWith("nta-") ? aid.slice(4) : null;
+    if (nta && D.hoods.classes[nta]) {
+      const c = D.hoods.classes[nta];
+      h += `<h3>Study findings (as of ${fmt.date(D.hoods.as_of)})</h3>
+        <div class="mrow"><span>Flooding</span><span class="v">${badge(c.flood)}</span><span class="k">${c.flood_note}</span></div>
+        <div class="mrow"><span>Heat</span><span class="v">${badge(c.heat)}</span><span class="k">${c.heat_note}</span></div>`;
+    }
+    const hood = HOOD_AREA[aid];
+    if (hood && !isDistrict) {
+      const rows = D.hoods.rows.filter((r) => r.area === hood && r.source !== "Survey" && r.source !== "Study classification");
+      h += `<h3>Public data</h3>` + rows.map((r) => `<div class="mrow"><span>${r.indicator.replace(/^(Census|CDC estimate|DOE estimate): /, "")}</span><span class="v">${
+        /income/.test(r.indicator) && r.value > 1000 ? fmt.usd(r.value) : fmt.pct1(r.value)}</span><span class="k">${r.source}</span></div>`).join("");
+    }
+    return h;
+  }
+
+  function tractPanel(g) {
+    const p = D.tract[g], areaLabel = S.district ? D.dists.features.find((f) => f.properties.id === S.district).properties.label : D.live.areas[S.area].label;
+    let h = `<h2>Census tract ${p.tract}</h2><p class="meta">${p.nta_name}</p>`;
+    if (p.focus) {
+      const blk = D.live.areas[`tract-${g}`], f = D.fin.tracts[g];
+      h += `<p class="meta">${fmt.num(blk.n_resp)} surveys (${fmt.num(blk.n_long)} long interviews) · as of ${fmt.date(blk.as_of)}</p>
+        <h3>What surveyed residents report</h3>${measureRows(blk, D.live.areas.si)}
+        <p class="note">Black tick: Staten Island, all respondents. Tract results are indicative; neighborhood results are primary.</p>
+        <h3>Study findings (as of ${fmt.date(D.fin.as_of)})</h3>
+        <div class="mrow"><span>Flooding</span><span class="v">${badge(f.flood_gap_class)}</span><span class="k">${f.flood_label}. Recognized by: ${f.flood_recog_basis === "none" ? "no flood framework" : f.flood_recog_basis.replace(">=", "≥")}</span></div>
+        <div class="mrow"><span>Heat</span><span class="v">${badge(f.heat_gap_class)}</span><span class="k">${f.heat_label}. Heat Vulnerability Index ${fmt.value(D.pub.tracts[g].hvi_2023_nta)} of 5</span></div>`;
+    } else {
+      h += `<p class="note">Outside the three study neighborhoods. Survey results are shown by tract only inside the study area; residents from here are counted in the Staten Island and legislative district totals.</p>`;
+    }
+    const keys = ["hvi_2023_nta", "fvi_surge_present", "pct_fema_sfha", "pct_stormwater_mod", "nys_dac", "svi_overall", "acs_mhi", "acs_pct_pov200", "places_casthma"];
+    if (L().kind === "public" && !keys.includes(S.layer)) keys.unshift(S.layer);
+    h += `<h3>Public data</h3>` + keys.map((k) => { const l = D.layer[k];
+      return `<div class="mrow"${k === S.layer ? ' style="background:#f6f9fd"' : ""}><span>${l.label}</span><span class="v">${fmt.value(D.pub.tracts[g][k], l.unit)}</span><span class="k">${l.source}</span></div>`; }).join("");
+    h += `<p class="reset"><button class="linkish" id="back">← Back to ${areaLabel}</button></p>`;
+    return h;
+  }
+
+  function renderPanel() {
+    $("panel").innerHTML = S.tract ? tractPanel(S.tract) : S.district ? areaPanel(S.district, true) : areaPanel(S.area);
+    const b = $("back"); if (b) b.onclick = () => { S.tract = null; render(); };
+  }
+
+  /* ------------------------------------------------------------ charts */
+  function renderGap() {
+    const asOf = fmt.date(D.live.areas.si.as_of);
+    const mk = (mid, recField, fig, caption) => {
+      const rows = Object.keys(D.fin.tracts).map((g) => {
+        const c = D.live.areas[`tract-${g}`].m[mid], f = D.fin.tracts[g], p = D.tract[g], t = App.cellText(c);
+        const rec = f[recField] === "Yes";
+        return { g, label: `${p.tract} · ${p.nta_short}`, value: c && c.pct ? c.pct[0] : null, valueLabel: c && c.pct ? t.main : t.main,
+          color: rec ? "#257de0" : "#f47230", dim: !inScope(g, false), bold: g === S.tract, rec,
+          tip: `<b>Tract ${p.tract} · ${p.nta_short}</b>${t.main}: ${t.sub}<br>${rec ? `Recognized${recField === "flood_recognized" ? ` by ${f.flood_recog_basis.replace(">=", "≥")}` : ""}` : "Not recognized by an official framework"}`,
+          onClick: () => { S.tract = g; render(); } };
+      }).sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
+      Charts.hbar($(fig), rows, { caption, max: 100, ref: { value: 30, label: "30%: very burdened" }, labelW: 120, rowH: 19, tickFmt: (v) => `${v}%` });
+      const lg = document.createElement("div"); lg.className = "chart-legend";
+      lg.innerHTML = `<span><i style="background:var(--series-1)"></i>Recognized by an official ${recField === "flood_recognized" ? "flood framework" : "heat index"}</span><span><i style="background:var(--series-2)"></i>Not recognized</span>`;
+      $(fig).appendChild(lg);
+      return rows;
+    };
+    const fr = mk("flood_yearly", "flood_recognized", "chart-flood", `Flooding at least once a year (survey as of ${asOf})`);
+    const hr = mk("heat_4plus_days", "heat_recognized", "chart-heat", `4 or more unsafe heat days last summer (survey as of ${asOf})`);
+    const byG = Object.fromEntries(hr.map((r) => [r.g, r]));
+    Charts.table($("card-gap").querySelector(".table-view"),
+      ["Tract", "Flood at least yearly", "Flood recognized", "4+ unsafe heat days", "Heat recognized"],
+      fr.map((r) => [r.label, r.valueLabel, r.rec ? "Yes" : "No", byG[r.g].valueLabel, byG[r.g].rec ? "Yes" : "No"]));
+  }
+
+  function renderHoods() {
+    const layer = L().kind === "survey" ? L() : D.layer.flood_yearly;
+    $("hoods-title").textContent = `Neighborhoods side by side: ${layer.label.toLowerCase()}`;
+    $("hoods-sub").textContent = `Share of surveyed residents, as of ${fmt.date(D.live.areas.si.as_of)}. ` +
+      (L().kind === "survey" ? "Follows the survey layer chosen for the map." : "Choose a survey layer above to change this chart.");
+    const ids = ["si", "focus", "nta-SI0107", "nta-SI0201", "nta-SI0202", "elsewhere"];
+    const rows = ids.map((aid) => {
+      const b = D.live.areas[aid], c = b.m[layer.id], t = App.cellText(c);
+      return { label: b.label.replace(" (all respondents)", "").replace("Study area (3 neighborhoods)", "All three study neighborhoods"),
+        value: c && c.pct ? c.pct[0] : null, valueLabel: t.main, color: D.cfg.ramps[layer.ramp][1],
+        bold: aid === S.area, tip: `<b>${b.label}</b>${t.main}: ${t.sub}` };
+    });
+    Charts.hbar($("chart-hoods"), rows, { max: 100, labelW: 300, rowH: 26, tickFmt: (v) => `${v}%` });
+    Charts.table($("card-hoods").querySelector(".table-view"), ["Area", layer.label, "Surveyed residents answering"],
+      ids.map((aid, i) => { const c = D.live.areas[aid].m[layer.id]; return [rows[i].label, rows[i].valueLabel, c ? fmt.num(c.n) : "–"]; }));
+  }
+
+  function renderPairs() {
+    const pr = D.cfg.pairs[S.pair], areas = ["MH–A–G", "G–A–SB–DH", "ND–MB", "Focus area", "Staten Island"];
+    const get = (ind, a) => D.hoods.rows.find((r) => r.indicator === ind && r.area === a);
+    const rows = areas.map((a) => {
+      const pu = get(pr.public, a), su = get(pr.survey, a);
+      const dag = su && su.n < 30 ? "†" : "";
+      return { label: HOOD_LONG[a], a: pu ? pu.value : null, b: su && su.n >= 10 ? su.value : null, bold: HOOD_AREA[S.area] === a,
+        bLabel: su && su.n < 30 ? `n=${su.n}${dag}` : "",
+        tipA: `<b>${HOOD_LONG[a]}</b>${pr.public}: ${pu ? fmt.pct1(pu.value) : "–"}<br><span class="note">${pu ? pu.source : ""}</span>`,
+        tipB: `<b>${HOOD_LONG[a]}</b>${pr.survey}: ${su ? `${fmt.pct1(su.value)}${dag} (${su.count} of ${su.n})` : "–"}` };
+    });
+    Charts.dumbbell($("chart-pairs"), rows, { nameA: pr.public.split(":")[0].replace("CDC estimate", "CDC estimate (adults)"), nameB: "Survey", colorA: "#257de0", colorB: "#f47230", caption: pr.label });
+    const note = document.createElement("p"); note.className = "note";
+    note.textContent = `Survey figures as of ${fmt.date(D.hoods.as_of)} (Findings Report, Appendix H); the Staten Island survey figure uses all 585 respondents. † fewer than 30 answers.`;
+    $("chart-pairs").appendChild(note);
+    Charts.table($("card-pairs").querySelector(".table-view"), ["Area", pr.public, pr.survey, "Survey answers"],
+      areas.map((a) => { const pu = get(pr.public, a), su = get(pr.survey, a); return [HOOD_LONG[a], pu ? fmt.pct1(pu.value) : "–", su ? fmt.pct1(su.value) : "–", su ? su.n : "–"]; }));
+  }
+
+  /* ------------------------------------------------------------ main */
+  function render(zoom = false) {
+    computeBreaks(L());
+    renderValueFilter();
+    renderLegend();
+    paintMap(zoom);
+    renderPanel();
+    renderGap();
+    renderHoods();
+    renderPairs();
+    writeParams();
+  }
+
+  async function init() {
+    if (started) return; started = true;
+    try {
+      await loadAll();
+    } catch (e) {
+      $("panel").innerHTML = `<p>Sorry, the data didn't load (${e.message}). Please refresh the page.</p>`;
+      throw e;
+    }
+    buildControls();
+    readParams();
+    buildMap();
+    let t; window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { renderGap(); renderHoods(); renderPairs(); }, 150); });
+  }
+  return { init, resize: () => map && map.resize(), state: S };
+})();

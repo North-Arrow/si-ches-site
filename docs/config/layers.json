@@ -1,0 +1,84 @@
+{
+  "_readme": "Dashboard map layers. Edit labels and notes here; field ids must match the data files. kind: survey = live survey (site/data/survey/live.json, focus tracts only); finding = study classification (site/data/findings/tracts.json); public = public data (site/data/public/tracts.json, all tracts).",
+  "map": { "center": [-74.135, 40.585], "zoom": 10.4, "focusBounds": [[-74.19, 40.555], [-74.06, 40.645]] },
+  "basemap": {
+    "tiles": ["https://a.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}@2x.png", "https://b.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}@2x.png"],
+    "labels": ["https://a.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}@2x.png", "https://b.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}@2x.png"],
+    "attribution": "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors © <a href=\"https://carto.com/attributions\">CARTO</a>"
+  },
+  "ramps": {
+    "flood": ["#84b9f3", "#257de0", "#0f4a96"],
+    "heat": ["#f5a06e", "#e8590c", "#9a3a08"],
+    "seq": ["#cce3fd", "#9dc8f7", "#519ced", "#2370cd", "#0f4a96"]
+  },
+  "tiers": { "cuts": [15, 30], "labels": ["Lower burden (under 15%)", "Burdened (15–29%)", "Very burdened (30% or more)"] },
+  "noData": "#e4e4e4",
+  "gapClasses": [
+    { "id": "Visibility gap", "label": "Visibility gap: very burdened, not recognized", "color": "#e8590c" },
+    { "id": "Watch", "label": "Watch: burdened, not recognized", "color": "#f5a06e" },
+    { "id": "Very burdened, recognized", "label": "Very burdened, recognized", "color": "#0f4a96" },
+    { "id": "Burdened, recognized", "label": "Burdened, recognized", "color": "#84b9f3" },
+    { "id": "Lower burden", "label": "Lower burden", "color": "#c9c9c9" }
+  ],
+  "groups": [
+    { "label": "What residents report (survey, updated nightly)", "layers": [
+      { "id": "flood_yearly", "kind": "survey", "ramp": "flood", "label": "Flooding at least once a year" },
+      { "id": "flood_multi_yr", "kind": "survey", "ramp": "flood", "label": "Flooding several times a year" },
+      { "id": "flood_3yr", "kind": "survey", "ramp": "flood", "label": "Street, home or yard flooded in the past 3 years" },
+      { "id": "heat_4plus_days", "kind": "survey", "ramp": "heat", "label": "4 or more days of unsafe heat last summer" },
+      { "id": "heat_8plus_days", "kind": "survey", "ramp": "heat", "label": "8 or more days of unsafe heat last summer" },
+      { "id": "hot_home", "kind": "survey", "ramp": "heat", "label": "Home often or sometimes dangerously hot in heat waves" },
+      { "id": "partial_no_ac", "kind": "survey", "ramp": "heat", "label": "Air conditioning in some rooms or none" },
+      { "id": "low_shade", "kind": "survey", "ramp": "heat", "label": "Very little or no shade on the block" }
+    ]},
+    { "label": "Study findings (as of Nov 24, 2026)", "layers": [
+      { "id": "flood_gap_class", "kind": "finding", "label": "Flooding: is residents' burden recognized?", "note": "Recognized if any of: Flood Vulnerability Index 4–5; 10% or more of the tract in a FEMA flood zone; at least half of the tract's yearly flooders (and at least 3) live within 100 ft of the city's stormwater flood map." },
+      { "id": "heat_gap_class", "kind": "finding", "label": "Heat: is residents' burden recognized?", "note": "Recognized if the NYC Heat Vulnerability Index is 4–5 (high risk). All three study neighborhoods score 2 out of 5." }
+    ]},
+    { "label": "Official flood and heat frameworks", "layers": [
+      { "id": "hvi_2023_nta", "kind": "public", "classes": "score", "note": "Scored by neighborhood (NTA): every tract in a neighborhood has the same score. 4–5 is high risk." },
+      { "id": "fvi_surge_present", "kind": "public", "classes": "score", "note": "Tracts without a score are shown in gray." },
+      { "id": "pct_fema_sfha", "kind": "public" },
+      { "id": "pct_stormwater_mod", "kind": "public" },
+      { "id": "pct_floodplain_2030s", "kind": "public" },
+      { "id": "c311_per_1k_pop", "kind": "public" },
+      { "id": "cooling_ctr_mi", "kind": "public" }
+    ]},
+    { "label": "Designations", "layers": [
+      { "id": "nys_dac", "kind": "public", "classes": "yesno" },
+      { "id": "svi_overall", "kind": "public", "note": "The study compares tracts at 0.75 or higher with the rest." },
+      { "id": "lead_energy_burden", "kind": "public" }
+    ]},
+    { "label": "Health (CDC estimates for adults)", "layers": [
+      { "id": "places_casthma", "kind": "public" },
+      { "id": "places_chd", "kind": "public" },
+      { "id": "places_cancer", "kind": "public" },
+      { "id": "places_diabetes", "kind": "public" }
+    ]},
+    { "label": "People and income (Census)", "layers": [
+      { "id": "acs_mhi", "kind": "public" },
+      { "id": "acs_pct_pov200", "kind": "public" },
+      { "id": "acs_pct_nhblack", "kind": "public" },
+      { "id": "acs_pct_hisp", "kind": "public" },
+      { "id": "acs_pct_nhasian", "kind": "public" },
+      { "id": "acs_pct_nhwhite", "kind": "public" },
+      { "id": "acs_pct_renter", "kind": "public" },
+      { "id": "acs_pct_65plus", "kind": "public" },
+      { "id": "acs_pct_lephh", "kind": "public" },
+      { "id": "acs_pct_disab", "kind": "public" },
+      { "id": "acs_pct_unins", "kind": "public" }
+    ]}
+  ],
+  "pairs": [
+    { "label": "Black residents", "public": "Census: Black, not Hispanic", "survey": "Survey: Black or African American" },
+    { "label": "Hispanic or Latino residents", "public": "Census: Hispanic or Latino", "survey": "Survey: Hispanic or Latino/a" },
+    { "label": "Asian residents", "public": "Census: Asian, not Hispanic", "survey": "Survey: Asian or Asian American" },
+    { "label": "White residents", "public": "Census: White, not Hispanic", "survey": "Survey: White" },
+    { "label": "Aged 65 or older", "public": "Census: aged 65 or older", "survey": "Survey: aged 65 or older" },
+    { "label": "Renters", "public": "Census: renter-occupied homes", "survey": "Survey: rent their home, including NYCHA" },
+    { "label": "Asthma", "public": "CDC estimate: adults with current asthma", "survey": "Survey: households with asthma or another breathing problem" },
+    { "label": "Heart disease", "public": "CDC estimate: adults with coronary heart disease", "survey": "Survey: households with heart disease" },
+    { "label": "Cancer", "public": "CDC estimate: adults with cancer (other than skin cancer) or melanoma", "survey": "Survey: households with cancer" },
+    { "label": "Diabetes", "public": "CDC estimate: adults with diagnosed diabetes", "survey": "Survey: households with diabetes" }
+  ]
+}

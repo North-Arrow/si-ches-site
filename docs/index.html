@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staten Island Climate Health Equity Study</title>
+<meta name="description" content="What Staten Island residents report about flooding and extreme heat, and whether official maps and indices recognize it. A study by Nonprofit Staten Island with North Arrow.">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-row">
+    <div class="brand">
+      <p class="eyebrow">Nonprofit Staten Island · Community Climate Corps</p>
+      <h1>Staten Island Climate Health Equity Study</h1>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#about" data-tab="about">Background</a>
+      <a href="#story" data-tab="story" class="soon">Story <span>coming soon</span></a>
+      <a href="#dashboard" data-tab="dashboard">Dashboard</a>
+      <a href="#table" data-tab="table" class="soon">Data table <span>coming soon</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section id="tab-about" class="tab" hidden></section>
+
+  <section id="tab-story" class="tab" hidden>
+    <div class="wrap narrow soon-panel">
+      <h2>The story is on its way</h2>
+      <p>A short, map-led walk through the study's main findings, with a stop in each of the three neighborhoods and the policy recommendations, is being written with Nonprofit Staten Island. Until then, the <a href="#about">Background</a> page has the key findings and the <a href="#dashboard">Dashboard</a> has the data.</p>
+    </div>
+  </section>
+
+  <section id="tab-dashboard" class="tab" hidden>
+    <div class="filters wrap" role="group" aria-label="Map filters">
+      <label class="f-layer">Show on the map
+        <select id="f-layer"></select>
+      </label>
+      <label>Neighborhood
+        <select id="f-area">
+          <option value="si">All of Staten Island</option>
+          <option value="focus" selected>All three study neighborhoods</option>
+          <option value="nta-SI0107">Mariner's Harbor–Arlington–Graniteville</option>
+          <option value="nta-SI0201">Grasmere–Arrochar–South Beach–Dongan Hills</option>
+          <option value="nta-SI0202">New Dorp–Midland Beach</option>
+        </select>
+      </label>
+      <label>Legislative district
+        <select id="f-district"><option value="">Any district</option></select>
+      </label>
+      <label class="f-value">Only tracts at or above <output id="f-value-out">any value</output>
+        <input id="f-value" type="range" min="0" max="100" step="1" value="0">
+      </label>
+    </div>
+
+    <div class="dash wrap">
+      <div class="map-col">
+        <div id="map" role="region" aria-label="Map of Staten Island census tracts"></div>
+        <div id="legend" class="legend" aria-live="polite"></div>
+        <p id="layer-note" class="note"></p>
+      </div>
+      <aside id="panel" class="panel" aria-live="polite"></aside>
+    </div>
+
+    <div class="wrap charts">
+      <section class="chart-card" id="card-gap">
+        <header>
+          <h2>What residents report, and whether official frameworks recognize it</h2>
+          <p class="sub">Each bar is one census tract in the three study neighborhoods. Bar color shows whether an official framework recognizes the tract's flooding or heat; the line marks the 30% "very burdened" level the study uses.</p>
+        </header>
+        <div class="chart-pair">
+          <figure id="chart-flood" class="chart"></figure>
+          <figure id="chart-heat" class="chart"></figure>
+        </div>
+        <button class="linkish" data-table-for="card-gap">Show as a table</button>
+        <div class="table-view" hidden></div>
+      </section>
+
+      <section class="chart-card" id="card-hoods">
+        <header>
+          <h2 id="hoods-title">Neighborhoods side by side</h2>
+          <p class="sub" id="hoods-sub"></p>
+        </header>
+        <figure id="chart-hoods" class="chart"></figure>
+        <button class="linkish" data-table-for="card-hoods">Show as a table</button>
+        <div class="table-view" hidden></div>
+      </section>
+
+      <section class="chart-card" id="card-pairs">
+        <header>
+          <h2>Public data beside what residents told us</h2>
+          <p class="sub">Census and CDC estimates next to the closest survey question, by neighborhood. They measure different things (people vs. households, estimates vs. a survey of those reached), so read the gap as a prompt, not a correction.</p>
+          <label class="inline">Compare <select id="f-pair"></select></label>
+        </header>
+        <figure id="chart-pairs" class="chart"></figure>
+        <button class="linkish" data-table-for="card-pairs">Show as a table</button>
+        <div class="table-view" hidden></div>
+      </section>
+    </div>
+  </section>
+
+  <section id="tab-table" class="tab" hidden>
+    <div class="wrap narrow soon-panel">
+      <h2>The data table is on its way</h2>
+      <p>Soon you'll be able to pick any survey question and any area (Staten Island, a neighborhood or a census tract), compare neighborhoods, and see survey results beside public data, with a download. It will update as new surveys come in.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>A study by <strong>Nonprofit Staten Island</strong>, with research and mapping by <strong>North Arrow</strong>. Surveys collected by the Community Climate Corps.</p>
+    <p id="data-stamp" class="note"></p>
+  </div>
+</footer>
+
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/charts.js"></script>
+<script src="assets/js/dashboard.js"></script>
+</body>
+</html>
