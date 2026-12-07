@@ -73,15 +73,21 @@ def load_arcgis():
     meta = requests.get(url, params={"f": "json", "token": tok}, timeout=60).json()
     if "error" in meta:
         sys.exit(f"ArcGIS layer not readable: {meta['error'].get('message')} (expired or wrong API key?)")
+    oid = meta.get("objectIdField") or next(
+        (f["name"] for f in meta.get("fields", []) if f.get("type") == "esriFieldTypeOID"), "objectid")
+    cnt = requests.get(url + "/query", params={"where": "1=1", "returnCountOnly": "true", "f": "json", "token": tok},
+                       timeout=60).json()
+    print(f"layer: {meta.get('name')} | type: {meta.get('type')} | geometry: {meta.get('geometryType')} | "
+          f"{len(meta.get('fields', []))} fields | records: {cnt.get('count', cnt.get('error'))}")
     page = int(meta.get("maxRecordCount", 1000))
     rows, off = [], 0
     while True:
         r = requests.get(url + "/query", params={
             "where": "1=1", "outFields": "*", "returnGeometry": "true", "outSR": 4326,
-            "orderByFields": "objectid", "resultOffset": off, "resultRecordCount": page,
+            "orderByFields": oid, "resultOffset": off, "resultRecordCount": page,
             "f": "json", "token": tok}, timeout=120).json()
         if "error" in r:
-            sys.exit(f"ArcGIS query failed: {r['error'].get('message')}")
+            sys.exit(f"ArcGIS query failed: {r['error'].get('message')} {r['error'].get('details', '')}")
         feats = r.get("features", [])
         for f in feats:
             a = {k.lower(): v for k, v in f["attributes"].items()}
@@ -91,7 +97,19 @@ def load_arcgis():
         off += len(feats)
         if not feats or not r.get("exceededTransferLimit"):
             break
-    return pd.DataFrame(rows)
+    if not rows:
+        sys.exit("The layer returned no records. Check that the URL ends in /0, that it is the survey layer "
+                 "(not a table), and that the view has no filter (view item > Settings > view definition).")
+    df = pd.DataFrame(rows).rename(columns={oid.lower(): "objectid"})
+    needed = ["interview_type"] + [q["id"] for q in catalog()]
+    missing = [c for c in needed if c not in df.columns]
+    if missing:
+        print(f"  warning: {len(missing)} expected fields are not in the view: {', '.join(missing)}")
+        for c in missing:
+            df[c] = np.nan
+    if df.x.isna().all():
+        print("  warning: no point locations came back; check the view includes the layer's geometry")
+    return df
 
 
 def load_csv(path, qs):
