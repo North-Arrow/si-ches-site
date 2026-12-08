@@ -44,6 +44,7 @@ const App = (() => {
 
   /* ---------- tabs (hash routing: #about, #dashboard?layer=...&area=...) ---------- */
   const inited = {};
+  let lastTab = null;
   const tabInit = {
     async about() {
       const el = document.getElementById("tab-about");
@@ -60,7 +61,10 @@ const App = (() => {
     document.querySelectorAll(".tab").forEach((s) => { s.hidden = s.id !== `tab-${tab}`; });
     document.querySelectorAll(".tabs a").forEach((a) => a.removeAttribute("aria-current"));
     document.querySelector(`.tabs a[data-tab="${tab}"]`).setAttribute("aria-current", "page");
+    if (tab !== lastTab) window.scrollTo(0, 0);   // a new tab opens at its top, not at the old scroll position
+    lastTab = tab;
     if (!inited[tab] && tabInit[tab]) { inited[tab] = true; await tabInit[tab](); }
+    else if (tab === "dashboard" && window.Dashboard) window.Dashboard.applyHash();
     if (tab === "dashboard" && window.Dashboard) window.Dashboard.resize();
   }
   window.addEventListener("hashchange", route);

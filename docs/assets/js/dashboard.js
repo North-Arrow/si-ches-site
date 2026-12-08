@@ -55,26 +55,28 @@ window.Dashboard = (() => {
   function color(layer, g) {
     const p = D.tract[g], cfg = D.cfg;
     if (layer.kind === "survey") {
-      if (!p.focus) return "#f1f1f1";
+      if (!p.focus) return cfg.outsideStudy;
       const c = cell(layer, g);
       if (!c || !c.pct) return cfg.noData;
       const v = c.pct[0], r = cfg.ramps[layer.ramp];
       return v >= cfg.tiers.cuts[1] ? r[2] : v >= cfg.tiers.cuts[0] ? r[1] : r[0];
     }
     if (layer.kind === "finding") {
-      if (!p.focus) return "#f1f1f1";
-      const k = cell(layer, g), c = cfg.gapClasses.find((x) => x.id === k);
+      if (!p.focus) return cfg.outsideStudy;
+      const k = cell(layer, g), c = cfg.gapColors[layer.ramp].find((x) => x.id === k);
       return c ? c.color : cfg.noData;
     }
     const v = numeric(layer, g);
     if (v == null) return cfg.noData;
-    if (layer.classes === "yesno") return v ? cfg.ramps.seq[3] : "#e4e4e4";
-    if (layer.classes === "score") return cfg.ramps.seq[Math.max(0, Math.min(4, Math.round(v) - 1))];
+    const ramp = cfg.ramps[layer.ramp] || cfg.ramps.flood5;
+    if (layer.classes === "yesno") return v ? ramp[3] : "#e4e4e4";
+    if (layer.classes === "score") return ramp[Math.max(0, Math.min(4, Math.round(v) - 1))];
     let i = 0; while (i < breaks.length && v >= breaks[i]) i++;
-    return cfg.ramps.seq[i + (5 - breaks.length - 1)];
+    return ramp[i + (5 - breaks.length - 1)];
   }
 
   /* ------------------------------------------------------------ filters */
+  function passesValue(g) { const v = numeric(L(), g); return v != null && v >= S.min; }
   function inScope(g, withValue = true) {
     const p = D.tract[g];
     if (S.area === "focus" && !p.focus) return false;
@@ -120,9 +122,9 @@ window.Dashboard = (() => {
     const p = App.parseHash().params;
     if (p.get("layer") && D.layer[p.get("layer")]) S.layer = p.get("layer");
     if (p.get("area") && (p.get("area") in HOOD_AREA)) S.area = p.get("area");
-    if (p.get("district")) S.district = p.get("district");
-    if (p.get("min")) S.min = +p.get("min");
-    if (p.get("tract") && D.tract[p.get("tract")]) S.tract = p.get("tract");
+    S.district = p.get("district") || "";
+    S.min = +p.get("min") || 0;
+    S.tract = p.get("tract") && D.tract[p.get("tract")] ? p.get("tract") : null;
     if (p.get("pair")) S.pair = +p.get("pair");
     $("f-layer").value = S.layer; $("f-area").value = S.area; $("f-district").value = S.district; $("f-pair").value = S.pair;
   }
@@ -142,29 +144,46 @@ window.Dashboard = (() => {
     features.forEach((f) => walk(f.geometry.coordinates));
     return [[b[0], b[1]], [b[2], b[3]]];
   }
-  function buildMap() {
-    const bm = D.cfg.basemap;
+  async function baseStyle() {
+    // Free OpenStreetMap basemap (streets + labels). If it can't load, fall back to a plain background
+    // so the data map still works.
+    const fallback = { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#eef1f4" } }] };
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
+      const r = await fetch(D.cfg.basemap.style, { signal: ctl.signal }); clearTimeout(t);
+      if (!r.ok) throw new Error(r.status);
+      return await r.json();
+    } catch (e) { return fallback; }
+  }
+  async function buildMap() {
+    const style = await baseStyle();
+    const hasBase = Object.keys(style.sources || {}).length > 0;
     map = new maplibregl.Map({
-      container: "map", center: D.cfg.map.center, zoom: D.cfg.map.zoom, minZoom: 9.5, maxZoom: 16, attributionControl: false,
-      style: { version: 8, sources: {
-        base: { type: "raster", tiles: bm.tiles, tileSize: 256, attribution: bm.attribution },
-        labels: { type: "raster", tiles: bm.labels, tileSize: 256 } },
-      layers: [{ id: "bg", type: "background", paint: { "background-color": "#e9eef2" } }, { id: "base", type: "raster", source: "base" }] },
+      container: "map", center: D.cfg.map.center, zoom: D.cfg.map.zoom, minZoom: 9.5, maxZoom: 17, attributionControl: false, style,
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-    map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: "Boundaries: NYC Dept. of City Planning" }));
+    map.addControl(new maplibregl.AttributionControl({ compact: true,
+      customAttribution: "Boundaries: NYC Dept. of City Planning" + (hasBase ? " · " + D.cfg.basemap.attribution : "") }));
     map.on("load", () => {
       map.addSource("tracts", { type: "geojson", data: D.tracts, promoteId: "geoid" });
       map.addSource("ntas", { type: "geojson", data: D.ntas });
       map.addSource("dists", { type: "geojson", data: D.dists });
-      map.addLayer({ id: "tract-fill", type: "fill", source: "tracts", paint: { "fill-color": ["get", "_c"], "fill-opacity": ["case", ["get", "_dim"], 0.15, 0.85] } });
-      map.addLayer({ id: "tract-line", type: "line", source: "tracts", paint: { "line-color": "#ffffff", "line-width": 0.7 } });
-      map.addLayer({ id: "nta-line", type: "line", source: "ntas", paint: {
-        "line-color": ["case", ["get", "focus"], "#011c50", "#8f8f8f"], "line-width": ["case", ["get", "focus"], 2.2, 0.6] } });
-      map.addLayer({ id: "dist-line", type: "line", source: "dists", filter: ["==", ["get", "id"], ""],
-        paint: { "line-color": "#191919", "line-width": 2.2, "line-dasharray": [2, 1.5] } });
-      map.addLayer({ id: "tract-sel", type: "line", source: "tracts", filter: ["==", ["get", "geoid"], ""], paint: { "line-color": "#191919", "line-width": 3 } });
-      map.addLayer({ id: "labels", type: "raster", source: "labels", paint: { "raster-opacity": 0.85 } });
+      // Data layers go under the basemap's street and place labels, so people can find their street.
+      const firstLabel = (map.getStyle().layers.find((l) => l.type === "symbol") || {}).id;
+      const add = (l) => map.addLayer(l, firstLabel);
+      const sel = D.cfg.selection;
+      map.addSource("sel", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      add({ id: "tract-fill", type: "fill", source: "tracts", paint: { "fill-color": ["get", "_c"], "fill-opacity": ["case", ["get", "_dim"], 0.2, 0.72] } });
+      add({ id: "tract-line", type: "line", source: "tracts", paint: { "line-color": "#ffffff", "line-width": 0.8 } });
+      add({ id: "nta-line", type: "line", source: "ntas", filter: ["!", ["get", "focus"]], paint: { "line-color": "#8f8f99", "line-width": 0.8 } });
+      // Study-area outline: white halo under a thick navy line, so it reads on any fill
+      add({ id: "focus-halo", type: "line", source: "ntas", filter: ["get", "focus"], paint: { "line-color": "#ffffff", "line-width": 6 } });
+      add({ id: "focus-line", type: "line", source: "ntas", filter: ["get", "focus"], paint: { "line-color": "#011c50", "line-width": 3 } });
+      // Selected neighborhood or district: yellow line on a navy casing, distinct from every other boundary
+      add({ id: "sel-casing", type: "line", source: "sel", paint: { "line-color": sel.casing, "line-width": 7 } });
+      add({ id: "sel-line", type: "line", source: "sel", paint: { "line-color": sel.line, "line-width": 3.5 } });
+      add({ id: "tract-sel-halo", type: "line", source: "tracts", filter: ["==", ["get", "geoid"], ""], paint: { "line-color": "#ffffff", "line-width": 6 } });
+      add({ id: "tract-sel", type: "line", source: "tracts", filter: ["==", ["get", "geoid"], ""], paint: { "line-color": "#191919", "line-width": 3 } });
       map.on("mousemove", "tract-fill", (e) => { map.getCanvas().style.cursor = "pointer"; App.showTip(tractTip(e.features[0].properties.geoid), e.originalEvent); });
       map.on("mouseleave", "tract-fill", () => { map.getCanvas().style.cursor = ""; App.hideTip(); });
       map.on("click", "tract-fill", (e) => { const g = e.features[0].properties.geoid; S.tract = S.tract === g ? null : g; render(); });
@@ -174,10 +193,14 @@ window.Dashboard = (() => {
   function paintMap(zoom) {
     if (!map || !map.getSource("tracts")) return;
     const layer = L();
-    D.tracts.features.forEach((f) => { const g = f.properties.geoid; f.properties._c = color(layer, g); f.properties._dim = !inScope(g); });
+    // Every tract keeps its full color (tracts outside the chosen area are a comparison, not "low");
+    // only the value filter fades tracts. The chosen area is shown by its outline.
+    D.tracts.features.forEach((f) => { const g = f.properties.geoid; f.properties._c = color(layer, g); f.properties._dim = S.min > 0 && !passesValue(g); });
     map.getSource("tracts").setData(D.tracts);
-    map.setFilter("dist-line", ["==", ["get", "id"], S.district || ""]);
-    map.setFilter("tract-sel", ["==", ["get", "geoid"], S.tract || ""]);
+    const selFeats = S.district ? D.dists.features.filter((f) => f.properties.id === S.district)
+      : S.area.startsWith("nta-") ? D.ntas.features.filter((f) => f.properties.nta2020 === S.area.slice(4)) : [];
+    map.getSource("sel").setData({ type: "FeatureCollection", features: selFeats });
+    ["tract-sel", "tract-sel-halo"].forEach((id) => map.setFilter(id, ["==", ["get", "geoid"], S.tract || ""]));
     if (zoom) {
       const feats = D.tracts.features.filter((f) => inScope(f.properties.geoid, false));
       if (feats.length) map.fitBounds(bbox(feats), { padding: 30, duration: 600, maxZoom: 13.5 });
@@ -197,19 +220,23 @@ window.Dashboard = (() => {
   function renderLegend() {
     const layer = L(), cfg = D.cfg, el = $("legend");
     let items = [];
-    if (layer.kind === "survey") items = cfg.ramps[layer.ramp].map((c, i) => [c, cfg.tiers.labels[i]]).concat([[cfg.noData, "Fewer than 10 answers"]]);
-    else if (layer.kind === "finding") items = cfg.gapClasses.map((c) => [c.color, c.label]);
-    else if (layer.classes === "yesno") items = [[cfg.ramps.seq[3], "Yes"], ["#e4e4e4", "No"]];
-    else if (layer.classes === "score") items = cfg.ramps.seq.map((c, i) => [c, String(i + 1)]).concat([[cfg.noData, "No score"]]);
+    const ramp = cfg.ramps[layer.ramp] || cfg.ramps.flood5;
+    const outside = [cfg.outsideStudy, "Outside the study neighborhoods"];
+    if (layer.kind === "survey") items = ramp.map((c, i) => [c, cfg.tiers.labels[i]]).concat([[cfg.noData, "Fewer than 10 answers"], outside]);
+    else if (layer.kind === "finding") items = cfg.gapColors[layer.ramp].map((c) => [c.color, c.label]).concat([outside]);
+    else if (layer.classes === "yesno") items = [[ramp[3], "Yes"], ["#e4e4e4", "No"]];
+    else if (layer.classes === "score") items = ramp.map((c, i) => [c, String(i + 1)]).concat([[cfg.noData, "No score"]]);
     else {
       const b = breaks, f = (v) => fmt.value(v, layer.unit), off = 5 - b.length - 1;
-      items = cfg.ramps.seq.slice(off).map((c, i) => {
+      items = ramp.slice(off).map((c, i) => {
         const lo = i === 0 ? null : b[i - 1], hi = b[i];
         const txt = lo === 1e-9 || (lo == null && hi === 1e-9) ? (hi === 1e-9 ? "0" : `up to ${f(hi)}`) : lo == null ? `under ${f(hi)}` : hi == null ? `${f(lo)} or more` : `${f(lo)} to ${f(hi)}`;
         return [c, txt];
       });
     }
-    el.innerHTML = `<span class="ttl">${layer.label}</span>` + items.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join("");
+    el.innerHTML = `<span class="ttl">${layer.label}</span>` + items.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join("") +
+      `<span><i class="line" style="background:#011c50"></i>Study neighborhoods</span>` +
+      (S.district || S.area.startsWith("nta-") ? `<span><i class="line" style="background:${cfg.selection.line};box-shadow:0 0 0 2px ${cfg.selection.casing}"></i>Selected area</span>` : "");
     let note = "";
     if (layer.kind === "survey") note = `Share of surveyed residents in each study tract, as of ${fmt.date(D.live.areas.si.as_of)}. Not weighted to the population; tract results are indicative and neighborhood results are primary. † marks fewer than 30 answers.`;
     else if (layer.kind === "finding") note = `Study classification as of ${fmt.date(D.fin.as_of)}. ${layer.note || ""}`;
@@ -236,7 +263,7 @@ window.Dashboard = (() => {
       return `<div class="mrow"${l.id === S.layer ? ' style="background:#f6f9fd"' : ""}><span>${l.label}</span><span class="v">${t.main}</span><span class="k">${t.sub}</span>${bar}</div>`;
     }).join("");
   }
-  const badge = (cls) => `<span class="badge ${/gap/i.test(cls) ? "gap" : /watch/i.test(cls) ? "watch" : /recognized/i.test(cls) ? "rec" : ""}">${cls}</span>`;
+  const badge = (cls, hazard) => `<span class="badge ${hazard}${/gap|watch/i.test(cls) ? " strong" : ""}">${cls}</span>`;
 
   function areaPanel(aid, isDistrict) {
     const blk = D.live.areas[aid], si = D.live.areas.si;
@@ -251,8 +278,8 @@ window.Dashboard = (() => {
     if (nta && D.hoods.classes[nta]) {
       const c = D.hoods.classes[nta];
       h += `<h3>Study findings (as of ${fmt.date(D.hoods.as_of)})</h3>
-        <div class="mrow"><span>Flooding</span><span class="v">${badge(c.flood)}</span><span class="k">${c.flood_note}</span></div>
-        <div class="mrow"><span>Heat</span><span class="v">${badge(c.heat)}</span><span class="k">${c.heat_note}</span></div>`;
+        <div class="mrow"><span>Flooding</span><span class="v">${badge(c.flood, "flood")}</span><span class="k">${c.flood_note}</span></div>
+        <div class="mrow"><span>Heat</span><span class="v">${badge(c.heat, "heat")}</span><span class="k">${c.heat_note}</span></div>`;
     }
     const hood = HOOD_AREA[aid];
     if (hood && !isDistrict) {
@@ -272,8 +299,8 @@ window.Dashboard = (() => {
         <h3>What surveyed residents report</h3>${measureRows(blk, D.live.areas.si)}
         <p class="note">Black tick: Staten Island, all respondents. Tract results are indicative; neighborhood results are primary.</p>
         <h3>Study findings (as of ${fmt.date(D.fin.as_of)})</h3>
-        <div class="mrow"><span>Flooding</span><span class="v">${badge(f.flood_gap_class)}</span><span class="k">${f.flood_label}. Recognized by: ${f.flood_recog_basis === "none" ? "no flood framework" : f.flood_recog_basis.replace(">=", "≥")}</span></div>
-        <div class="mrow"><span>Heat</span><span class="v">${badge(f.heat_gap_class)}</span><span class="k">${f.heat_label}. Heat Vulnerability Index ${fmt.value(D.pub.tracts[g].hvi_2023_nta)} of 5</span></div>`;
+        <div class="mrow"><span>Flooding</span><span class="v">${badge(f.flood_gap_class, "flood")}</span><span class="k">${f.flood_label}. Recognized by: ${f.flood_recog_basis === "none" ? "no flood framework" : f.flood_recog_basis.replace(">=", "≥")}</span></div>
+        <div class="mrow"><span>Heat</span><span class="v">${badge(f.heat_gap_class, "heat")}</span><span class="k">${f.heat_label}. Heat Vulnerability Index ${fmt.value(D.pub.tracts[g].hvi_2023_nta)} of 5</span></div>`;
     } else {
       h += `<p class="note">Outside the three study neighborhoods. Survey results are shown by tract only inside the study area; residents from here are counted in the Staten Island and legislative district totals.</p>`;
     }
@@ -293,18 +320,20 @@ window.Dashboard = (() => {
   /* ------------------------------------------------------------ charts */
   function renderGap() {
     const asOf = fmt.date(D.live.areas.si.as_of);
+    const HZ = { flood: { strong: "#257de0", light: "#a9cdf6" }, heat: { strong: "#d93a2e", light: "#f5b5ac" } };
     const mk = (mid, recField, fig, caption) => {
+      const hz = recField === "flood_recognized" ? "flood" : "heat";
       const rows = Object.keys(D.fin.tracts).map((g) => {
         const c = D.live.areas[`tract-${g}`].m[mid], f = D.fin.tracts[g], p = D.tract[g], t = App.cellText(c);
         const rec = f[recField] === "Yes";
         return { g, label: `${p.tract} · ${p.nta_short}`, value: c && c.pct ? c.pct[0] : null, valueLabel: c && c.pct ? t.main : t.main,
-          color: rec ? "#257de0" : "#f47230", dim: !inScope(g, false), bold: g === S.tract, rec,
+          color: rec ? HZ[hz].light : HZ[hz].strong, dim: !inScope(g, false), bold: g === S.tract, rec,
           tip: `<b>Tract ${p.tract} · ${p.nta_short}</b>${t.main}: ${t.sub}<br>${rec ? `Recognized${recField === "flood_recognized" ? ` by ${f.flood_recog_basis.replace(">=", "≥")}` : ""}` : "Not recognized by an official framework"}`,
           onClick: () => { S.tract = g; render(); } };
       }).sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
       Charts.hbar($(fig), rows, { caption, max: 100, ref: { value: 30, label: "30%: very burdened" }, labelW: 120, rowH: 19, tickFmt: (v) => `${v}%` });
       const lg = document.createElement("div"); lg.className = "chart-legend";
-      lg.innerHTML = `<span><i style="background:var(--series-1)"></i>Recognized by an official ${recField === "flood_recognized" ? "flood framework" : "heat index"}</span><span><i style="background:var(--series-2)"></i>Not recognized</span>`;
+      lg.innerHTML = `<span><i style="background:${HZ[hz].strong}"></i>Not recognized by an official ${hz === "flood" ? "flood framework" : "heat index"}</span><span><i style="background:${HZ[hz].light}"></i>Recognized</span>`;
       $(fig).appendChild(lg);
       return rows;
     };
@@ -344,7 +373,7 @@ window.Dashboard = (() => {
         tipA: `<b>${HOOD_LONG[a]}</b>${pr.public}: ${pu ? fmt.pct1(pu.value) : "–"}<br><span class="note">${pu ? pu.source : ""}</span>`,
         tipB: `<b>${HOOD_LONG[a]}</b>${pr.survey}: ${su ? `${fmt.pct1(su.value)}${dag} (${su.count} of ${su.n})` : "–"}` };
     });
-    Charts.dumbbell($("chart-pairs"), rows, { nameA: pr.public.split(":")[0].replace("CDC estimate", "CDC estimate (adults)"), nameB: "Survey", colorA: "#257de0", colorB: "#f47230", caption: pr.label });
+    Charts.dumbbell($("chart-pairs"), rows, { nameA: pr.public.split(":")[0].replace("CDC estimate", "CDC estimate (adults)"), nameB: "Survey", colorA: D.cfg.pairColors.public, colorB: pr.topic === "health" ? D.cfg.pairColors.survey_health : D.cfg.pairColors.survey_people, caption: pr.label });
     const note = document.createElement("p"); note.className = "note";
     note.textContent = `Survey figures as of ${fmt.date(D.hoods.as_of)} (Findings Report, Appendix H); the Staten Island survey figure uses all 585 respondents. † fewer than 30 answers.`;
     $("chart-pairs").appendChild(note);
@@ -375,8 +404,14 @@ window.Dashboard = (() => {
     }
     buildControls();
     readParams();
-    buildMap();
+    await buildMap();
     let t; window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { renderGap(); renderHoods(); renderPairs(); }, 150); });
   }
-  return { init, resize: () => map && map.resize(), state: S };
+  function applyHash() {
+    if (!D || !map) return;
+    const before = JSON.stringify(S);
+    readParams();
+    if (JSON.stringify(S) !== before) render(true);
+  }
+  return { init, applyHash, resize: () => map && map.resize(), state: S };
 })();
