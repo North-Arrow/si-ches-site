@@ -164,7 +164,7 @@ window.Dashboard = (() => {
     const style = await baseStyle();
     const hasBase = Object.keys(style.sources || {}).length > 0;
     map = new maplibregl.Map({
-      container: "map", center: D.cfg.map.center, zoom: D.cfg.map.zoom, minZoom: 9.5, maxZoom: 17, attributionControl: false, style,
+      container: "map", center: D.cfg.map.center, zoom: D.cfg.map.zoom, minZoom: 9.5, maxZoom: 17, attributionControl: false, style, scrollZoom: false,
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.addControl(new maplibregl.AttributionControl({ compact: true,
