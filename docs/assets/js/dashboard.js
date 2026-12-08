@@ -5,7 +5,7 @@ window.Dashboard = (() => {
   const HOOD_LONG = { "MH–A–G": "Mariner's Harbor–Arlington–Graniteville", "G–A–SB–DH": "Grasmere–Arrochar–South Beach–Dongan Hills",
     "ND–MB": "New Dorp–Midland Beach", "Focus area": "All three study neighborhoods", "Staten Island": "Staten Island (all respondents)" };
   const DTYPE = { assembly: "State Assembly", senate: "State Senate", council: "City Council", congress: "U.S. Congress" };
-  const S = { layer: "flood_yearly", area: "focus", district: "", min: 0, tract: null, pair: 0 };
+  const S = { layer: "flood_yearly", area: "focus", district: "", min: 0, tract: null, pair: 0, hq: "flood_yearly" };
   let D, map, started = false;
   const $ = (id) => document.getElementById(id);
   const fmt = App.fmt;
@@ -104,10 +104,15 @@ window.Dashboard = (() => {
       byType[t].sort((a, b) => a.district - b.district).forEach((p) => og.appendChild(new Option(p.label, p.id)));
       ds.appendChild(og);
     });
+    // The neighborhood chart has its own survey-question picker. It follows the map when the map shows a
+    // survey question or a finding, and keeps its own choice when the map shows public data.
+    const hq = $("f-hq");
+    D.cfg.groups[0].layers.forEach((l) => hq.appendChild(new Option(l.label, l.id)));
+    hq.onchange = () => { S.hq = hq.value; renderHoods(); };
     const ps = $("f-pair");
     D.cfg.pairs.forEach((p, i) => ps.appendChild(new Option(p.label, i)));
 
-    sel.onchange = () => { S.layer = sel.value; S.min = 0; render(); };
+    sel.onchange = () => { S.layer = sel.value; S.min = 0; syncHq(); render(); };
     $("f-area").onchange = (e) => { S.area = e.target.value; S.tract = null; render(true); };
     ds.onchange = () => { S.district = ds.value; S.tract = null; render(true); };
     $("f-value").oninput = (e) => { S.min = +e.target.value; render(); };
@@ -173,7 +178,7 @@ window.Dashboard = (() => {
       const add = (l) => map.addLayer(l, firstLabel);
       const sel = D.cfg.selection;
       map.addSource("sel", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      add({ id: "tract-fill", type: "fill", source: "tracts", paint: { "fill-color": ["get", "_c"], "fill-opacity": ["case", ["get", "_dim"], 0.2, 0.72] } });
+      add({ id: "tract-fill", type: "fill", source: "tracts", paint: { "fill-color": ["get", "_c"], "fill-opacity": ["case", ["get", "_dim"], 0.2, 0.85] } });
       add({ id: "tract-line", type: "line", source: "tracts", paint: { "line-color": "#ffffff", "line-width": 0.8 } });
       add({ id: "nta-line", type: "line", source: "ntas", filter: ["!", ["get", "focus"]], paint: { "line-color": "#8f8f99", "line-width": 0.8 } });
       // Study-area outline: white halo under a thick navy line, so it reads on any fill
@@ -345,11 +350,17 @@ window.Dashboard = (() => {
       fr.map((r) => [r.label, r.valueLabel, r.rec ? "Yes" : "No", byG[r.g].valueLabel, byG[r.g].rec ? "Yes" : "No"]));
   }
 
+  function syncHq() {
+    const l = L();
+    if (l.kind === "survey") S.hq = l.id;
+    else if (l.kind === "finding") S.hq = l.ramp === "heat" ? "heat_4plus_days" : "flood_yearly";
+  }
   function renderHoods() {
-    const layer = L().kind === "survey" ? L() : D.layer.flood_yearly;
+    const layer = D.layer[S.hq] || D.layer.flood_yearly;
+    $("f-hq").value = layer.id;
     $("hoods-title").textContent = `Neighborhoods side by side: ${layer.label.toLowerCase()}`;
     $("hoods-sub").textContent = `Share of surveyed residents, as of ${fmt.date(D.live.areas.si.as_of)}. ` +
-      (L().kind === "survey" ? "Follows the survey layer chosen for the map." : "Choose a survey layer above to change this chart.");
+      "Follows the survey question shown on the map, or pick another question here.";
     const ids = ["si", "focus", "nta-SI0107", "nta-SI0201", "nta-SI0202", "elsewhere"];
     const rows = ids.map((aid) => {
       const b = D.live.areas[aid], c = b.m[layer.id], t = App.cellText(c);
@@ -403,14 +414,14 @@ window.Dashboard = (() => {
       throw e;
     }
     buildControls();
-    readParams();
+    readParams(); syncHq();
     await buildMap();
     let t; window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { renderGap(); renderHoods(); renderPairs(); }, 150); });
   }
   function applyHash() {
     if (!D || !map) return;
     const before = JSON.stringify(S);
-    readParams();
+    readParams(); syncHq();
     if (JSON.stringify(S) !== before) render(true);
   }
   return { init, applyHash, resize: () => map && map.resize(), state: S };
