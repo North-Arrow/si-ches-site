@@ -26,7 +26,62 @@ window.Dashboard = (() => {
     D = { cfg, live, pub, fin, hoods, tracts, ntas, dists, tdist, layers,
       layer: Object.fromEntries(layers.map((l) => [l.id, l])),
       tract: Object.fromEntries(tracts.features.map((t) => [t.properties.geoid, t.properties])) };
+    buildBenchmarks();
   }
+
+  /* ------------------------------------------------------------ Staten Island benchmarks for public data */
+  // Census, CDC and DOE indicators use the borough's published figure (Findings Report, Appendix H).
+  // The rest are averages across Staten Island's tracts: weighted by land area for "share of tract"
+  // flood layers, and by population for everything else. Bars run from 0 to the highest tract.
+  const HOOD_IND = {
+    "Census: median household income": "acs_mhi", "Census: below 200% of the poverty line": "acs_pct_pov200",
+    "Census: Black, not Hispanic": "acs_pct_nhblack", "Census: Hispanic or Latino": "acs_pct_hisp",
+    "Census: Asian, not Hispanic": "acs_pct_nhasian", "Census: White, not Hispanic": "acs_pct_nhwhite",
+    "Census: aged 65 or older": "acs_pct_65plus", "Census: renter-occupied homes": "acs_pct_renter",
+    "CDC estimate: adults with current asthma": "places_casthma", "CDC estimate: adults with coronary heart disease": "places_chd",
+    "CDC estimate: adults with cancer (other than skin cancer) or melanoma": "places_cancer",
+    "CDC estimate: adults with diagnosed diabetes": "places_diabetes",
+    "DOE estimate: average share of income spent on home energy": "lead_energy_burden",
+  };
+  const AREA_WEIGHTED = ["pct_fema_sfha", "pct_stormwater_mod", "pct_floodplain_2030s"];
+  function polyArea(geom) {   // planar area in arbitrary units; only used as a relative weight
+    const ring = (r) => { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]); return Math.abs(a) / 2; };
+    const poly = (pg) => pg.reduce((t, r, i) => t + (i ? -ring(r) : ring(r)), 0);
+    return geom.type === "Polygon" ? poly(geom.coordinates) : geom.coordinates.reduce((t, pg) => t + poly(pg), 0);
+  }
+  function buildBenchmarks() {
+    const area = Object.fromEntries(D.tracts.features.map((f) => [f.properties.geoid, polyArea(f.geometry)]));
+    const official = Object.fromEntries(D.hoods.rows.filter((r) => r.area === "Staten Island" && HOOD_IND[r.indicator]).map((r) => [HOOD_IND[r.indicator], r.value]));
+    D.bench = {};
+    D.layers.filter((l) => l.kind === "public").forEach((l) => {
+      let sw = 0, sv = 0, max = 0;
+      Object.entries(D.pub.tracts).forEach(([g, t]) => {
+        const v = t[l.id]; if (v == null || isNaN(v)) return;
+        max = Math.max(max, +v);
+        const w = AREA_WEIGHTED.includes(l.id) ? area[g] || 0 : t.acs_pop || 0;
+        sw += w; sv += w * (+v);
+      });
+      const yes = l.unit === "yesno";
+      D.bench[l.id] = { si: official[l.id] != null ? official[l.id] : sw ? sv / sw : null, official: official[l.id] != null,
+        max: l.unit === "score" ? 5 : l.unit === "index" ? 1 : max, yesno: yes };
+    });
+  }
+  // One public-data row with a bar for the value and a black tick for Staten Island.
+  function pubRow(id, label, v, source, showBench = true) {
+    const l = D.layer[id], b = D.bench[id], col = l ? (D.cfg.ramps[l.ramp] || D.cfg.ramps.flood5)[3] : "#4a5470";
+    const unit = l ? l.unit : "pct";
+    const val = v == null ? "–" : fmt.value(v, unit);
+    let k = source || "", bar = "";
+    if (b && b.yesno) {
+      if (showBench && b.si != null) k = `${fmt.pct1(b.si * 100)} of Staten Islanders live in one · ${k}`;
+    } else if (b && b.max) {
+      if (showBench && b.si != null) k = `Staten Island ${b.official ? "" : "average "}${fmt.value(b.si, unit)} · ${k}`;
+      const w = (x) => Math.max(0, Math.min(100, (x / b.max) * 100));
+      bar = v == null ? "" : `<div class="bar" aria-hidden="true"><b style="width:${w(v)}%;background:${col}"></b>${showBench && b.si != null ? `<s style="left:${w(b.si)}%" title="Staten Island"></s>` : ""}</div>`;
+    }
+    return `<div class="mrow"${id === S.layer ? ' style="background:#f6f9fd"' : ""}><span>${label}</span><span class="v">${val}</span><span class="k">${k}</span>${bar}</div>`;
+  }
+  const PUB_NOTE = `<p class="note">Black tick: Staten Island. Census, CDC and energy-cost figures are the borough's published values; the others are averages across Staten Island's census tracts. Bars run from zero to the highest Staten Island tract.</p>`;
 
   /* ------------------------------------------------------------ values & colors */
   const L = () => D.layer[S.layer];
@@ -289,8 +344,10 @@ window.Dashboard = (() => {
     const hood = HOOD_AREA[aid];
     if (hood && !isDistrict) {
       const rows = D.hoods.rows.filter((r) => r.area === hood && r.source !== "Survey" && r.source !== "Study classification");
-      h += `<h3>Public data</h3>` + rows.map((r) => `<div class="mrow"><span>${r.indicator.replace(/^(Census|CDC estimate|DOE estimate): /, "")}</span><span class="v">${
-        /income/.test(r.indicator) && r.value > 1000 ? fmt.usd(r.value) : fmt.pct1(r.value)}</span><span class="k">${r.source}</span></div>`).join("");
+      const lab = (r) => { const x = r.indicator.replace(/^(Census|CDC estimate|DOE estimate): /, ""); return x[0].toUpperCase() + x.slice(1); };
+      h += `<h3>Public data</h3>` + rows.map((r) => HOOD_IND[r.indicator] ? pubRow(HOOD_IND[r.indicator], lab(r), r.value, r.source, aid !== "si")
+        : `<div class="mrow"><span>${lab(r)}</span><span class="v">${fmt.pct1(r.value)}</span><span class="k">${r.source}</span></div>`).join("");
+      if (aid !== "si") h += PUB_NOTE;
     }
     return h;
   }
@@ -311,8 +368,7 @@ window.Dashboard = (() => {
     }
     const keys = ["hvi_2023_nta", "fvi_surge_present", "pct_fema_sfha", "pct_stormwater_mod", "nys_dac", "svi_overall", "acs_mhi", "acs_pct_pov200", "places_casthma"];
     if (L().kind === "public" && !keys.includes(S.layer)) keys.unshift(S.layer);
-    h += `<h3>Public data</h3>` + keys.map((k) => { const l = D.layer[k];
-      return `<div class="mrow"${k === S.layer ? ' style="background:#f6f9fd"' : ""}><span>${l.label}</span><span class="v">${fmt.value(D.pub.tracts[g][k], l.unit)}</span><span class="k">${l.source}</span></div>`; }).join("");
+    h += `<h3>Public data</h3>` + keys.map((k) => pubRow(k, D.layer[k].label, D.pub.tracts[g][k], D.layer[k].source)).join("") + PUB_NOTE;
     h += `<p class="reset"><button class="linkish" id="back">← Back to ${areaLabel}</button></p>`;
     return h;
   }
